@@ -1,0 +1,15 @@
+{
+  "name": "Guitar Circle of Fifths",
+  "short_name": "Fifths",
+  "description": "Interactive circle of fifths for guitar.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EDF2EF",
+  "theme_color": "#EDF2EF",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

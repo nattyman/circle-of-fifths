@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guitar circle of fifths</title>
+<meta name="description" content="Interactive circle of fifths for guitar: tap any major or minor key to make it the root.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fifths">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EDF2EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1917" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<style>
+/* base reset for running outside Claude: full-screen on a phone, clear of the notch and home bar */
+:root{color-scheme:light;-webkit-text-size-adjust:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<style>
+/* Layout: the wheel is the control and stays pinned on the left; the key sheet on the right rewrites itself for whichever root is chosen. One column on phones, wheel first. */
+:root{
+  --bg:#EDF2EF; --surface:#FAFCFB; --line:#C6D3CD;
+  --ink:#14302A; --ink-2:#4A635C;
+  --accent:#D0402A; --on-accent:#FFF7F3;          /* fiesta red: the root */
+  --key:#BDE2D6; --key-ink:#0E3A31; --key-strong:#23806C; /* surf green: chords in the key */
+  --wedge:#FBFDFC; --wedge-2:#DCE6E1;
+  /* instrument colours, the same in both themes */
+  --rosewood:#3A2420; --fretwire:#C9CED1; --string:#D8C79C; --pearl:#F2ECDD; --pearl-ink:#2B1D19;
+  --hole:#1A1412; --hole-ink:#F2ECDD;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"DM Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1917; --surface:#15231F; --line:#2C423C;
+    --ink:#E3EEE9; --ink-2:#9DB4AC;
+    --accent:#F0644B; --on-accent:#1B0B07;
+    --key:#1F4A40; --key-ink:#CFF1E6; --key-strong:#63C7AE;
+    --wedge:#1E312C; --wedge-2:#16241F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1917; --surface:#15231F; --line:#2C423C;
+  --ink:#E3EEE9; --ink-2:#9DB4AC;
+  --accent:#F0644B; --on-accent:#1B0B07;
+  --key:#1F4A40; --key-ink:#CFF1E6; --key-strong:#63C7AE;
+  --wedge:#1E312C; --wedge-2:#16241F;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 24px;flex-wrap:wrap;margin-bottom:28px}
+h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.75rem,4.2vw,2.5rem);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{margin:8px 0 0;color:var(--ink-2);max-width:54ch}
+.sound{font:inherit;font-weight:600;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.sound .led{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.sound[aria-pressed="true"] .led{background:var(--accent)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.wheel-col svg{display:block;width:100%;max-width:460px;height:auto;margin:0 auto;touch-action:manipulation}
+.wheel-hint{text-align:center;color:var(--ink-2);font-size:.85rem;margin:6px 0 0}
+@media (min-width:940px){
+  .layout{grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:44px;align-items:start}
+  .wheel-col{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
+}
+
+/* wheel */
+#spin{transform:rotate(var(--rot,0deg));transition:transform .7s cubic-bezier(.3,.85,.3,1)}
+.lbl{transform:rotate(calc(var(--rot,0deg) * -1));transition:transform .7s cubic-bezier(.3,.85,.3,1)}
+.wedge{cursor:pointer;outline:none}
+.wedge path{fill:var(--wedge);stroke:var(--bg);stroke-width:2.5;transition:fill .25s}
+.wedge.minor path{fill:var(--wedge-2)}
+.wedge.inkey path{fill:var(--key)}
+.wedge.root path{fill:var(--accent)}
+.wedge:hover path{fill-opacity:.82}
+.wedge:focus-visible path{stroke:var(--ink);stroke-width:3.5}
+.wedge text{text-anchor:middle;dominant-baseline:central;pointer-events:none;user-select:none}
+.wedge .main{font-family:var(--font-display);font-weight:700;font-size:24px;fill:var(--ink)}
+.wedge.minor .main{font-size:16px;font-weight:600;fill:var(--ink-2)}
+.wedge .sub{font-family:var(--font-body);font-weight:600;font-size:11.5px;fill:var(--ink-2)}
+.wedge.inkey .main,.wedge.inkey .sub{fill:var(--key-ink)}
+.wedge.root .main,.wedge.root .sub{fill:var(--on-accent)}
+.hub{pointer-events:none}
+.hub .hole{fill:var(--hole)}
+.hub .ring{fill:none;stroke:var(--pearl)}
+.hub text{text-anchor:middle;dominant-baseline:central;fill:var(--hole-ink)}
+.hub .hub-name{font-family:var(--font-display);font-weight:800;font-size:32px}
+.hub .hub-sig{font-family:var(--font-body);font-weight:500;font-size:10.5px;opacity:.75;letter-spacing:.02em}
+.pick{fill:var(--ink);stroke:var(--bg);stroke-width:2.5}
+
+/* key sheet */
+.sheet{display:flex;flex-direction:column;gap:30px;min-width:0}
+.eyebrow,.sheet h3{font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0}
+.keyhead h2{font-family:var(--font-display);font-weight:800;font-size:clamp(2.4rem,7vw,3.6rem);line-height:1;letter-spacing:-.025em;margin:4px 0 14px}
+.keyhead h2 em{font-style:normal;color:var(--accent)}
+.facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 32px}
+.facts li{display:flex;flex-direction:column;gap:2px}
+.facts span{font-size:.8rem;color:var(--ink-2)}
+.facts strong{font-weight:600}
+.rel{font:inherit;font-weight:700;color:var(--key-ink);background:var(--key);border:0;border-radius:999px;padding:1px 12px;cursor:pointer;align-self:flex-start}
+.block{display:flex;flex-direction:column;gap:10px;min-width:0}
+.note-line{margin:0;color:var(--ink-2);font-size:.88rem;max-width:62ch}
+
+.scale{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:520px}
+.scale li{display:flex;flex-direction:column;align-items:center;padding:6px 0 7px;border-bottom:2px solid var(--line)}
+.scale li:first-child{border-bottom-color:var(--accent)}
+.scale .deg{font-size:.72rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.scale .nn{font-family:var(--font-display);font-weight:700;font-size:1.25rem;line-height:1.2}
+
+.chords{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.chord{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 2px 4px;
+  display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;min-width:0;transition:background .2s}
+.chord.tonic{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.chord.playing{background:var(--key)}
+.chord:active{transform:translateY(1px)}
+.chord .num{font-family:var(--font-display);font-size:1rem;font-weight:700;line-height:1.1;color:var(--key-strong)}
+.chord .name{font-family:var(--font-display);font-weight:700;font-size:1.15rem;line-height:1.15}
+.chord svg{width:100%;max-width:82px;height:auto;display:block}
+@media (max-width:560px){
+  .chords{display:flex;flex-wrap:wrap;justify-content:center}
+  .chord{flex:0 0 calc((100% - 24px) / 4)}
+}
+.dg-line{stroke:var(--ink-2);stroke-width:1;opacity:.7}
+.dg-nut{fill:var(--ink)}
+.dg-dot{fill:var(--ink)}
+.dg-open{fill:none;stroke:var(--ink-2);stroke-width:1.2}
+.dg-x{fill:var(--ink-2);font-family:var(--font-body);font-size:9px;text-anchor:middle}
+.dg-fr{fill:var(--ink-2);font-family:var(--font-body);font-size:7.5px;font-weight:600}
+
+.progs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.prog{font:inherit;color:inherit;text-align:left;background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 14px;
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;cursor:pointer}
+.prog .play{grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--ink);display:grid;place-items:center}
+.prog .play svg{width:11px;height:11px;fill:var(--bg);margin-left:2px}
+.prog .names{font-family:var(--font-display);font-weight:700;font-size:1.15rem;display:flex;flex-wrap:wrap;gap:2px 8px}
+.prog .names span{padding:0 5px;border-radius:5px;transition:background .15s,color .15s}
+.prog .names span.on{background:var(--accent);color:var(--on-accent)}
+.prog .meta{font-size:.8rem;color:var(--ink-2)}
+
+.neck{overflow-x:auto;border-radius:8px}
+.neck svg{display:block;width:100%;min-width:640px;height:auto}
+.nk-board{fill:var(--rosewood)}
+.nk-fret{stroke:var(--fretwire);stroke-width:2.2}
+.nk-nut{fill:var(--pearl)}
+.nk-string{stroke:var(--string)}
+.nk-inlay{fill:var(--pearl);opacity:.38}
+.nk-dot{fill:var(--pearl)}
+.nk-dot.r{fill:var(--accent)}
+.nk-open{fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2}
+.nk-open.r{fill:var(--accent);stroke:none}
+.nk-t{font-family:var(--font-body);font-weight:700;font-size:10px;text-anchor:middle;dominant-baseline:central;fill:var(--pearl-ink)}
+.nk-t.o{fill:var(--ink)}
+.nk-t.r{fill:var(--on-accent)}
+.nk-n{font-family:var(--font-body);font-size:10.5px;font-weight:600;text-anchor:middle;fill:var(--ink-2);font-variant-numeric:tabular-nums}
+
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  #spin,.lbl,.wedge path,.chord,.prog .names span{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Circle of fifths for guitar</h1>
+      <p class="lede">Tap any key on the wheel to make it the root. Every chord is relabelled with its Roman numeral for that key, and the shapes and scale follow.</p>
+    </div>
+    <button class="sound" id="sound" type="button" aria-pressed="true"><span class="led"></span><span id="soundLabel">Sound on</span></button>
+  </header>
+
+  <div class="layout">
+    <div class="wheel-col">
+      <svg id="wheel" viewBox="-212 -238 424 452" role="group" aria-label="Circle of fifths. Major keys on the outer ring, minor keys on the inner ring.">
+        <g id="spin"></g>
+        <g class="hub">
+          <circle class="hole" r="68"/>
+          <circle class="ring" r="63.5" stroke-width="1.4"/>
+          <circle class="ring" r="59.5" stroke-width="2.6" stroke-dasharray="2 3.2" opacity=".7"/>
+          <circle class="ring" r="55.5" stroke-width=".8" opacity=".6"/>
+          <text class="hub-name" id="hubName" y="-5">C</text>
+          <text class="hub-sig" id="hubSig" y="22"></text>
+        </g>
+        <path class="pick" d="M-12,-229 Q0,-236 12,-229 Q15,-215 0,-197 Q-15,-215 -12,-229Z"/>
+      </svg>
+      <p class="wheel-hint">Outer ring: major keys. Inner ring: their relative minors. The Roman numeral under each chord is its place in the chosen key.</p>
+    </div>
+
+    <main class="sheet" id="sheet" aria-live="polite"></main>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var LET = 'CDEFGAB', NAT = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  // clockwise from the top: [major, relative minor]
+  var POS = [['C','A'],['G','E'],['D','B'],['A','F♯'],['E','C♯'],['B','G♯'],['F♯','D♯'],['D♭','B♭'],['A♭','F'],['E♭','C'],['B♭','G'],['F','D']];
+  var ALT = {6:{major:'G♭', minor:'E♭'}};
+  var IV = {major:[0,2,4,5,7,9,11], minor:[0,2,3,5,7,8,10]};
+  var QUAL = {major:['M','m','m','M','M','m','d'], minor:['m','d','M','m','m','M','M']};
+  var NUM = {major:['I','ii','iii','IV','V','vi','vii°'], minor:['i','ii°','III','iv','v','VI','VII']};
+  // numeral for any chord by semitones above the root, so every wedge can be numbered
+  var DEG = {major:['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'],
+             minor:['I','♭II','II','III','♯III','IV','♯IV','V','VI','♯VI','VII','♯VII']};
+  // where the three neighbouring wedges fall in the key: [left, centre, right] as scale-degree indexes
+  var RING = {major:{major:[3,0,4], minor:[1,5,2]}, minor:{minor:[3,0,4], major:[5,2,6]}};
+  // voicings by pitch class (C=0), low E string first; x = muted
+  var SHAPES = {
+    M:['x32010','x46664','xx0232','x68886','022100','133211','244322','320003','466544','x02220','x13331','x24442'],
+    m:['x35543','x46654','xx0231','x68876','022000','133111','244222','355333','466444','x02210','x13321','x24432'],
+    d:['x3454x','x4565x','xx0131','xx1242','xx2353','xx3464','xx4575','xx5686','xx6797','x0121x','x1232x','x2343x']
+  };
+  var PROGS = {
+    major:[[[0,3,4],'Three-chord rock and blues'],[[0,4,5,3],'Four-chord pop'],[[0,5,3,4],'Fifties doo-wop'],[[1,4,0],'Jazz turnaround']],
+    minor:[[[0,3,4],'Minor three-chord'],[[0,5,6],'Rock minor climb'],[[0,5,2,6],'Four-chord minor pop'],[[0,6,5,6],'Down and back']]
+  };
+  var OPEN = [40,45,50,55,59,64];
+
+  var state = {p:0, mode:'major'}, rot = 0, soundOn = true, key = null;
+  var wheel = document.getElementById('wheel'), spin = document.getElementById('spin'), sheet = document.getElementById('sheet');
+  var wedges = [];
+
+  function pcOf(n){ return (NAT[n[0]] + (n.indexOf('♯')>0 ? 1 : n.indexOf('♭')>0 ? -1 : 0) + 12) % 12; }
+  function say(n){ return n.replace('♯',' sharp').replace('♭',' flat'); }
+  function chordName(root,q){ return root + (q==='m' ? 'm' : q==='d' ? '°' : ''); }
+
+  function buildKey(p, mode){
+    var tonic = POS[p][mode==='major' ? 0 : 1];
+    var li = LET.indexOf(tonic[0]), tpc = pcOf(tonic);
+    var scale = IV[mode].map(function(iv, d){
+      var L = LET[(li+d)%7], target = (tpc+iv)%12;
+      var diff = ((target - NAT[L] + 18) % 12) - 6;
+      return {name: L + (diff===1 ? '♯' : diff===-1 ? '♭' : diff===2 ? '𝄪' : diff===-2 ? '𝄫' : ''), pc: target};
+    });
+    var chords = scale.map(function(n, i){
+      var q = QUAL[mode][i];
+      return {name: chordName(n.name,q), q:q, num: NUM[mode][i], shape: SHAPES[q][n.pc]};
+    });
+    var sh = scale.filter(function(n){return n.name.indexOf('♯')>0}).length;
+    var fl = scale.filter(function(n){return n.name.indexOf('♭')>0}).length;
+    var sig = sh ? {short: sh+' sharp'+(sh>1?'s':''), list: 'FCGDAEB'.slice(0,sh).split('').join('♯ ')+'♯'}
+            : fl ? {short: fl+' flat'+(fl>1?'s':''), list: 'BEADGCF'.slice(0,fl).split('').join('♭ ')+'♭'}
+            : {short:'no sharps or flats', list:''};
+    return {p:p, mode:mode, tonic:tonic, scale:scale, chords:chords, sig:sig};
+  }
+
+  /* ---------- wheel ---------- */
+  function pt(r, deg){ var a = deg*Math.PI/180; return (r*Math.sin(a)).toFixed(2)+','+(-r*Math.cos(a)).toFixed(2); }
+  function sector(r0, r1, a0, a1){
+    return 'M'+pt(r1,a0)+'A'+r1+','+r1+' 0 0 1 '+pt(r1,a1)+'L'+pt(r0,a1)+'A'+r0+','+r0+' 0 0 0 '+pt(r0,a0)+'Z';
+  }
+  function el(name, attrs, parent){
+    var e = document.createElementNS(SVGNS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function buildWheel(){
+    ['major','minor'].forEach(function(ring){
+      var r0 = ring==='major' ? 132 : 72, r1 = ring==='major' ? 204 : 132, rm = ring==='major' ? 168 : 102;
+      POS.forEach(function(pair, j){
+        var g = el('g', {'class':'wedge '+ring, tabindex:'0', role:'button', 'data-p':j, 'data-mode':ring}, spin);
+        el('path', {d: sector(r0, r1, j*30-15, j*30+15)}, g);
+        var at = el('g', {transform:'translate('+pt(rm, j*30)+')'}, g);
+        var lbl = el('g', {'class':'lbl'}, at);
+        var main = el('text', {'class':'main'}, lbl), sub = el('text', {'class':'sub'}, lbl);
+        wedges.push({g:g, main:main, sub:sub, j:j, ring:ring});
+      });
+    });
+    function pick(e){
+      var w = e.target.closest ? e.target.closest('.wedge') : null;
+      if (!w) return;
+      if (e.type==='keydown'){ if (e.key!=='Enter' && e.key!==' ') return; e.preventDefault(); }
+      select(+w.getAttribute('data-p'), w.getAttribute('data-mode'), true);
+    }
+    spin.addEventListener('click', pick);
+    spin.addEventListener('keydown', pick);
+  }
+  function paintWheel(){
+    wedges.forEach(function(w){
+      var rel = (w.j - key.p + 12) % 12, slot = rel===11 ? 0 : rel===0 ? 1 : rel===1 ? 2 : -1;
+      var isRoot = rel===0 && w.ring===key.mode;
+      var base = POS[w.j][w.ring==='major' ? 0 : 1];
+      var name = chordName(base, w.ring==='major' ? 'M' : 'm'), sub = '';
+      if (slot >= 0){
+        var c = key.chords[RING[key.mode][w.ring][slot]];
+        name = c.name; sub = c.num;
+      } else {
+        var d = DEG[key.mode][(pcOf(base) - key.scale[0].pc + 12) % 12];
+        sub = w.ring==='major' ? d : d.toLowerCase();
+        // spell the chord to match its numeral: III in A major is C♯, not D♭
+        var L = LET[(LET.indexOf(key.tonic[0]) + ['I','II','III','IV','V','VI','VII'].indexOf(d.replace(/[♯♭]/,''))) % 7];
+        var off = ((pcOf(base) - NAT[L] + 18) % 12) - 6;
+        if (off >= -1 && off <= 1) name = chordName(L + (off===1 ? '♯' : off===-1 ? '♭' : ''), w.ring==='major' ? 'M' : 'm');
+      }
+      w.g.setAttribute('class', 'wedge '+w.ring+(slot>=0 ? ' inkey' : '')+(isRoot ? ' root' : ''));
+      w.g.setAttribute('aria-pressed', isRoot ? 'true' : 'false');
+      w.g.setAttribute('aria-label', say(name.replace('m','')) + (w.ring==='major' ? ' major' : ' minor') + ', ' + sub.replace('♯','sharp ').replace('♭','flat ') + ' chord');
+      w.main.textContent = name;
+      w.sub.textContent = sub;
+      var big = w.ring==='major';
+      w.main.setAttribute('y', sub ? (big ? -7 : -6) : 0);
+      w.sub.setAttribute('y', big ? 15 : 11);
+    });
+    document.getElementById('hubName').textContent = chordName(key.tonic, key.mode==='major' ? 'M' : 'm');
+    document.getElementById('hubSig').textContent = key.sig.short;
+  }
+
+  /* ---------- chord diagram ---------- */
+  function frets(shape){ return shape.split('').map(function(c){ return c==='x' ? null : +c; }); }
+  function diagram(shape){
+    var f = frets(shape), held = f.filter(function(v){return v});
+    var max = Math.max.apply(null, held), min = Math.min.apply(null, held);
+    var base = max <= 4 ? 1 : min;
+    function X(s){ return 13 + s*10; }
+    function Y(n){ return 20 + n*15; }
+    var o = '<svg viewBox="-3 0 88 88" aria-hidden="true">';
+    for (var n=0; n<=4; n++) o += '<line class="dg-line" x1="13" x2="63" y1="'+Y(n)+'" y2="'+Y(n)+'"/>';
+    for (var s=0; s<6; s++) o += '<line class="dg-line" x1="'+X(s)+'" x2="'+X(s)+'" y1="'+Y(0)+'" y2="'+Y(4)+'"/>';
+    if (base===1) o += '<rect class="dg-nut" x="12.5" y="17" width="51" height="3.4" rx="1"/>';
+    else o += '<text class="dg-fr" x="69.5" y="'+(Y(0)+10)+'">'+base+'fr</text>';
+    var at = [];
+    f.forEach(function(v,i){ if (v===min) at.push(i); });
+    var barre = f.indexOf(0) < 0 && at.length >= 2;
+    if (barre){
+      var cy = Y(min-base)+7.5;
+      o += '<rect class="dg-dot" x="'+(X(at[0])-4.2)+'" y="'+(cy-4.2)+'" width="'+(X(at[at.length-1])-X(at[0])+8.4)+'" height="8.4" rx="4.2"/>';
+    }
+    f.forEach(function(v,i){
+      if (v===null) o += '<text class="dg-x" x="'+X(i)+'" y="12.5">×</text>';
+      else if (v===0) o += '<circle class="dg-open" cx="'+X(i)+'" cy="9.5" r="2.8"/>';
+      else if (!(barre && v===min)) o += '<circle class="dg-dot" cx="'+X(i)+'" cy="'+(Y(v-base)+7.5)+'" r="4.2"/>';
+    });
+    return o + '</svg>';
+  }
+
+  /* ---------- fretboard ---------- */
+  function neck(){
+    var names = {}; key.scale.forEach(function(n){ names[n.pc] = n.name; });
+    var root = key.scale[0].pc, NUT = 46, FW = 55;
+    function Y(row){ return 24 + row*28; }
+    var o = '<svg viewBox="0 0 722 204" role="img" aria-label="Notes of '+say(key.tonic)+' '+key.mode+' on the first twelve frets">';
+    o += '<rect class="nk-board" x="'+NUT+'" y="9" width="'+(12*FW)+'" height="170" rx="3"/>';
+    [3,5,7,9].forEach(function(f){ o += '<circle class="nk-inlay" cx="'+(NUT+(f-.5)*FW)+'" cy="94" r="3"/>'; });
+    o += '<circle class="nk-inlay" cx="'+(NUT+11.5*FW)+'" cy="66" r="3"/><circle class="nk-inlay" cx="'+(NUT+11.5*FW)+'" cy="122" r="3"/>';
+    for (var f=1; f<=12; f++) o += '<line class="nk-fret" x1="'+(NUT+f*FW)+'" x2="'+(NUT+f*FW)+'" y1="9" y2="179"/>';
+    o += '<rect class="nk-nut" x="'+(NUT-3)+'" y="9" width="6" height="170" rx="1.5"/>';
+    for (var row=0; row<6; row++) o += '<line class="nk-string" x1="'+NUT+'" x2="'+(NUT+12*FW)+'" y1="'+Y(row)+'" y2="'+Y(row)+'" stroke-width="'+(1+row*.32)+'"/>';
+    for (row=0; row<6; row++){
+      var s = 5-row;
+      for (f=0; f<=12; f++){
+        var pc = (OPEN[s]+f) % 12;
+        if (!(pc in names)) continue;
+        var x = f===0 ? 22 : NUT+(f-.5)*FW, r = pc===root ? ' r' : '';
+        o += '<circle class="'+(f===0 ? 'nk-open' : 'nk-dot')+r+'" cx="'+x+'" cy="'+Y(row)+'" r="10.5"/>';
+        o += '<text class="nk-t'+(f===0 ? ' o' : '')+r+'" x="'+x+'" y="'+(Y(row)+.5)+'">'+names[pc]+'</text>';
+      }
+    }
+    [3,5,7,9,12].forEach(function(f){ o += '<text class="nk-n" x="'+(NUT+(f-.5)*FW)+'" y="197">'+f+'</text>'; });
+    return o + '</svg>';
+  }
+
+  /* ---------- key sheet ---------- */
+  function paintSheet(){
+    var k = key, maj = k.mode==='major';
+    var relName = chordName(POS[k.p][maj ? 1 : 0], maj ? 'm' : 'M');
+    var h = '<div class="keyhead"><p class="eyebrow">Root key</p><h2><em>'+k.tonic+'</em> '+k.mode+'</h2><ul class="facts">';
+    h += '<li><span>Key signature</span><strong>'+(k.sig.list ? k.sig.short+': '+k.sig.list : 'No sharps or flats')+'</strong></li>';
+    h += '<li><span>Relative '+(maj ? 'minor' : 'major')+'</span><button class="rel" id="rel" type="button">'+relName+'</button></li>';
+    if (ALT[k.p]) h += '<li><span>Also written</span><strong>'+ALT[k.p][k.mode]+' '+k.mode+'</strong></li>';
+    h += '</ul></div>';
+
+    h += '<section class="block"><h3>Scale</h3><ol class="scale">';
+    k.scale.forEach(function(n,i){ h += '<li><span class="deg">'+(i+1)+'</span><span class="nn">'+n.name+'</span></li>'; });
+    h += '</ol></section>';
+
+    h += '<section class="block"><h3>Chords in this key</h3><div class="chords">';
+    k.chords.forEach(function(c,i){
+      h += '<button class="chord'+(i===0 ? ' tonic' : '')+'" id="chord-'+i+'" type="button" data-i="'+i+'" aria-label="'+say(c.name.replace('°',' diminished').replace(/m$/,' minor'))+', '+c.num+' chord">'
+        + '<span class="num">'+c.num+'</span><span class="name">'+c.name+'</span>'+diagram(c.shape)+'</button>';
+    });
+    h += '</div><p class="note-line">'+(soundOn ? 'Tap a chord to hear it strummed.' : 'Turn sound on to hear the chords.')
+      + (maj ? '' : ' Many minor-key songs swap the '+k.chords[4].name+' for a major '+k.scale[4].name+' to pull harder back to '+k.chords[0].name+'.')+'</p></section>';
+
+    h += '<section class="block"><h3>Progressions to try</h3><div class="progs">';
+    PROGS[k.mode].forEach(function(pr,i){
+      h += '<button class="prog" id="prog-'+i+'" type="button" data-i="'+i+'"><span class="play"><svg viewBox="0 0 10 10"><path d="M1 0l9 5-9 5z"/></svg></span><span class="names">'
+        + pr[0].map(function(d){ return '<span>'+k.chords[d].name+'</span>'; }).join('')
+        + '</span><span class="meta">'+pr[0].map(function(d){ return k.chords[d].num; }).join(' – ')+' · '+pr[1]+'</span></button>';
+    });
+    h += '</div></section>';
+
+    h += '<section class="block"><h3>The scale on the neck</h3><div class="neck">'+neck()+'</div>'
+      + '<p class="note-line">High e string on top and low E on the bottom, the way tab is written. Red dots are the root, '+k.tonic+'.</p></section>';
+    sheet.innerHTML = h;
+  }
+
+  sheet.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'rel'){ select(key.p, key.mode==='major' ? 'minor' : 'major', true); return; }
+    if (b.classList.contains('chord')){
+      var c = key.chords[+b.getAttribute('data-i')];
+      play([c.shape], function(step){ b.classList.toggle('playing', step===0); });
+      return;
+    }
+    if (b.classList.contains('prog')){
+      var pr = PROGS[key.mode][+b.getAttribute('data-i')][0], spans = b.querySelectorAll('.names span');
+      play(pr.map(function(d){ return key.chords[d].shape; }), function(step){
+        for (var i=0; i<spans.length; i++) spans[i].classList.toggle('on', i===step);
+      });
+    }
+  });
+
+  /* ---------- sound: plucked strings (Karplus-Strong), strummed low to high ---------- */
+  var actx = null, cur = null, STEP = 0.95;
+  function strum(shape){
+    var sr = actx.sampleRate, n = Math.floor(2.4*sr), out = new Float32Array(n), order = 0;
+    frets(shape).forEach(function(v, s){
+      if (v===null) return;
+      var freq = 440*Math.pow(2, (OPEN[s]+v-69)/12), N = Math.max(2, Math.round(sr/freq));
+      var ring = new Float32Array(N), prev = 0, i, idx = 0;
+      for (i=0; i<N; i++){ prev = .5*(Math.random()*2-1) + .5*prev; ring[i] = prev; }
+      for (i = Math.floor(order*.028*sr); i<n; i++){
+        var nx = idx+1===N ? 0 : idx+1, x = ring[idx];
+        out[i] += x*.3;
+        ring[idx] = (x+ring[nx])*.5*.997;
+        idx = nx;
+      }
+      order++;
+    });
+    var fade = Math.floor(.3*sr);
+    for (var j=0; j<fade; j++) out[n-1-j] *= j/fade;
+    var buf = actx.createBuffer(1, n, sr);
+    buf.getChannelData(0).set(out);
+    return buf;
+  }
+  function stop(){
+    if (!cur) return;
+    cur.timers.forEach(clearTimeout);
+    try {
+      cur.gain.gain.setTargetAtTime(0, actx.currentTime, .02);
+      cur.srcs.forEach(function(s){ s.stop(actx.currentTime+.15); });
+    } catch(e){}
+    if (cur.onStep) cur.onStep(-1);
+    cur = null;
+  }
+  function play(shapes, onStep){
+    if (!soundOn) return;
+    try {
+      if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch(e){} }
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      stop();
+      var gain = actx.createGain(); gain.gain.value = .9; gain.connect(actx.destination);
+      var t0 = actx.currentTime + .03, srcs = [], timers = [];
+      shapes.forEach(function(sh, k){
+        var src = actx.createBufferSource(); src.buffer = strum(sh); src.connect(gain); src.start(t0 + k*STEP); srcs.push(src);
+        timers.push(setTimeout(function(){ if (onStep) onStep(k); }, k*STEP*1000));
+      });
+      timers.push(setTimeout(function(){ if (onStep) onStep(-1); }, (shapes.length-1)*STEP*1000 + 900));
+      cur = {gain:gain, srcs:srcs, timers:timers, onStep:onStep};
+    } catch(e){}
+  }
+
+  /* ---------- state ---------- */
+  function store(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function load(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+
+  function select(p, mode, byUser){
+    stop();
+    state = {p:p, mode:mode};
+    key = buildKey(p, mode);
+    var delta = ((-p*30 - rot) % 360 + 540) % 360 - 180;
+    rot += delta;
+    wheel.style.setProperty('--rot', rot+'deg');
+    paintWheel();
+    paintSheet();
+    if (byUser){
+      store('cof-key', p+':'+mode);
+      play([key.chords[0].shape]);
+    }
+  }
+
+  var soundBtn = document.getElementById('sound');
+  function paintSound(){
+    soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    document.getElementById('soundLabel').textContent = soundOn ? 'Sound on' : 'Sound off';
+  }
+  soundBtn.addEventListener('click', function(){
+    soundOn = !soundOn;
+    if (!soundOn) stop();
+    store('cof-sound', soundOn ? '1' : '0');
+    paintSound();
+    paintSheet();
+  });
+
+  buildWheel();
+  if (load('cof-sound') === '0') soundOn = false;
+  paintSound();
+  var saved = (load('cof-key') || '').split(':'), sp = parseInt(saved[0], 10);
+  if (sp >= 0 && sp < 12 && (saved[1]==='major' || saved[1]==='minor')) select(sp, saved[1], false);
+  else select(0, 'major', false);
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+</script>
+</body>
+</html>
