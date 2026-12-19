@@ -102,7 +102,7 @@ h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.75rem,4.2vw
 
 /* key sheet */
 .sheet{display:flex;flex-direction:column;gap:30px;min-width:0}
-.eyebrow,.sheet h3{font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0}
+.eyebrow,.sheet h3,.tuner h3{font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0}
 .keyhead h2{font-family:var(--font-display);font-weight:800;font-size:clamp(2.4rem,7vw,3.6rem);line-height:1;letter-spacing:-.025em;margin:4px 0 14px}
 .keyhead h2 em{font-style:normal;color:var(--accent)}
 .facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 32px}
@@ -165,6 +165,40 @@ h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.75rem,4.2vw
 .nk-t.r{fill:var(--on-accent)}
 .nk-n{font-family:var(--font-body);font-size:10.5px;font-weight:600;text-anchor:middle;fill:var(--ink-2);font-variant-numeric:tabular-nums}
 
+/* tabs */
+.tabs{display:inline-flex;gap:4px;padding:4px;margin-bottom:26px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
+.tabs button{font:inherit;font-weight:600;font-size:.95rem;color:var(--ink-2);background:transparent;border:0;border-radius:999px;padding:8px 18px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+
+/* tuner */
+.tuner{max-width:560px;display:flex;flex-direction:column;gap:22px}
+.readout{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 16px 16px}
+.tn-note{font-family:var(--font-display);font-weight:800;font-size:clamp(4.5rem,22vw,6.5rem);line-height:1;letter-spacing:-.03em;color:var(--ink)}
+.readout.idle .tn-note{color:var(--line)}
+.readout.ok .tn-note{color:var(--key-strong)}
+.tn-status{margin:2px 0 6px;font-weight:600;font-size:1.05rem;min-height:1.6em}
+.readout.ok .tn-status{color:var(--key-strong)}
+.meter{display:block;width:100%;max-width:440px;height:auto}
+.mt-zone{fill:var(--key)}
+.mt-tick{stroke:var(--ink-2);stroke-width:1.5;opacity:.55}
+.mt-tick.big{stroke:var(--ink);stroke-width:2.2;opacity:1}
+.mt-lab{font-family:var(--font-body);font-size:11px;font-weight:600;fill:var(--ink-2)}
+.mt-pick{fill:var(--ink);stroke:var(--surface);stroke-width:2;transition:transform .14s linear,fill .2s,opacity .2s}
+.readout.ok .mt-pick{fill:var(--key-strong)}
+.readout.idle .mt-pick{opacity:.25}
+.tn-hz{margin:4px 0 0;color:var(--ink-2);font-size:.88rem;font-variant-numeric:tabular-nums;min-height:1.5em}
+.tn-start{font:inherit;font-weight:700;font-size:1rem;color:var(--bg);background:var(--ink);border:0;border-radius:999px;padding:13px 24px;cursor:pointer;align-self:flex-start}
+.tn-start.on{background:var(--accent);color:var(--on-accent)}
+.tn-start:disabled{opacity:.6;cursor:default}
+.strings{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.string{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:0;transition:background .2s}
+.string .sn{font-size:.72rem;color:var(--ink-2)}
+.string .nm{font-family:var(--font-display);font-weight:700;font-size:1.4rem;line-height:1.15}
+.string .hz{font-size:.7rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.string.hit{border-color:var(--key-strong);box-shadow:inset 0 0 0 1px var(--key-strong)}
+.string.playing{background:var(--key)}
+@media (prefers-reduced-motion: reduce){.mt-pick,.string{transition:none}}
+
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){
   #spin,.lbl,.wedge path,.chord,.prog .names span{transition:none}
@@ -173,6 +207,12 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </head>
 <body>
 <div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Tools">
+    <button role="tab" type="button" id="tab-circle" aria-controls="view-circle" aria-selected="true">Circle of fifths</button>
+    <button role="tab" type="button" id="tab-tuner" aria-controls="view-tuner" aria-selected="false" tabindex="-1">Tuner</button>
+  </div>
+
+  <section id="view-circle" role="tabpanel" aria-labelledby="tab-circle">
   <header class="top">
     <div>
       <h1>Circle of fifths for guitar</h1>
@@ -198,8 +238,41 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <p class="wheel-hint">Outer ring: major keys. Inner ring: their relative minors. The Roman numeral under each chord is its place in the chosen key.</p>
     </div>
 
-    <main class="sheet" id="sheet" aria-live="polite"></main>
+    <div class="sheet" id="sheet" aria-live="polite"></div>
   </div>
+  </section>
+
+  <section id="view-tuner" role="tabpanel" aria-labelledby="tab-tuner" hidden>
+    <header class="top">
+      <div>
+        <h1>Guitar tuner</h1>
+        <p class="lede">Standard tuning, E A D G B E. Start the tuner and pluck one string at a time, or tap a string below to hear its note and tune by ear.</p>
+      </div>
+    </header>
+    <div class="tuner">
+      <div class="readout idle" id="readout">
+        <p class="eyebrow" id="tnString">Tuner is off</p>
+        <div class="tn-note" id="tnNote">–</div>
+        <p class="tn-status" id="tnStatus">Start the tuner, then pluck one string.</p>
+        <svg class="meter" viewBox="0 0 400 82" role="img" aria-label="Tuning meter: flat on the left, sharp on the right">
+          <rect class="mt-zone" x="182" y="38" width="36" height="26" rx="4"/>
+          <g id="mtTicks"></g>
+          <text class="mt-lab" x="20" y="79" text-anchor="start">flat</text>
+          <text class="mt-lab" x="200" y="79" text-anchor="middle">in tune</text>
+          <text class="mt-lab" x="380" y="79" text-anchor="end">sharp</text>
+          <path class="mt-pick" id="mtPick" d="M188,8 Q200,1 212,8 Q215,22 200,40 Q185,22 188,8Z"/>
+        </svg>
+        <p class="tn-hz" id="tnHz"></p>
+      </div>
+      <button class="tn-start" id="tnStart" type="button">Start tuner</button>
+      <p class="note-line" id="tnMsg" hidden></p>
+      <section class="block">
+        <h3>Reference notes</h3>
+        <div class="strings" id="strings"></div>
+        <p class="note-line">Thickest string on the left. Tap one to hear the note it should ring at. Playing a note stops the tuner, so it doesn't listen to itself.</p>
+      </section>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -427,27 +500,60 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
   /* ---------- sound: plucked strings (Karplus-Strong), strummed low to high ---------- */
   var actx = null, cur = null, STEP = 0.95;
-  function strum(shape){
-    var sr = actx.sampleRate, n = Math.floor(2.4*sr), out = new Float32Array(n), order = 0;
+  function strumSamples(shape, sr){
+    var n = Math.floor(2.4*sr), out = new Float32Array(n), order = 0;
     frets(shape).forEach(function(v, s){
       if (v===null) return;
-      var freq = 440*Math.pow(2, (OPEN[s]+v-69)/12), N = Math.max(2, Math.round(sr/freq));
-      var ring = new Float32Array(N), prev = 0, i, idx = 0;
+      // the string loop rings at sr/(N-.5), so take the nearest N and resample to the exact pitch
+      var freq = 440*Math.pow(2, (OPEN[s]+v-69)/12), N = Math.max(2, Math.round(sr/freq + .5)), rate = freq*(N-.5)/sr;
+      var start = Math.floor(order*.028*sr), m = Math.ceil((n-start)*rate) + 2;
+      var ring = new Float32Array(N), str = new Float32Array(m), prev = 0, i, idx = 0;
       for (i=0; i<N; i++){ prev = .5*(Math.random()*2-1) + .5*prev; ring[i] = prev; }
-      for (i = Math.floor(order*.028*sr); i<n; i++){
+      for (i=0; i<m; i++){
         var nx = idx+1===N ? 0 : idx+1, x = ring[idx];
-        out[i] += x*.3;
+        str[i] = x;
         ring[idx] = (x+ring[nx])*.5*.997;
         idx = nx;
+      }
+      for (i=start; i<n; i++){
+        var p = (i-start)*rate, k = p|0;
+        out[i] += (str[k] + (str[k+1]-str[k])*(p-k))*.3;
       }
       order++;
     });
     var fade = Math.floor(.3*sr);
     for (var j=0; j<fade; j++) out[n-1-j] *= j/fade;
-    var buf = actx.createBuffer(1, n, sr);
-    buf.getChannelData(0).set(out);
+    return out;
+  }
+  // reference note for tuning by ear: exact pitch, with overtones so small speakers carry the low strings
+  function refSamples(midi, sr){
+    var n = Math.floor(3.6*sr), out = new Float32Array(n), f = 440*Math.pow(2, (midi-69)/12), i;
+    for (var h=1; h<=6 && h*f < sr/2.2; h++){
+      var w = 2*Math.PI*h*f/sr, amp = .3/Math.pow(h, 1.3), dec = (.7+.55*h)/sr;
+      for (i=0; i<n; i++) out[i] += amp*Math.sin(w*i)*Math.exp(-dec*i);
+    }
+    var att = Math.floor(.006*sr), fade = Math.floor(.25*sr);
+    for (i=0; i<att; i++) out[i] *= i/att;
+    for (i=0; i<fade; i++) out[n-1-i] *= i/fade;
+    return out;
+  }
+  function toBuffer(samples){
+    var buf = actx.createBuffer(1, samples.length, actx.sampleRate);
+    buf.getChannelData(0).set(samples);
     return buf;
   }
+  function setSession(type){ try { if (navigator.audioSession) navigator.audioSession.type = type; } catch(e){} }
+  function wake(){
+    // iPhone also reports 'interrupted' (after a call, Siri, another app), so resume from anything but 'running'
+    if (actx.state !== 'running'){ var r = actx.resume(); if (r && r.catch) r.catch(function(){}); }
+  }
+  function ensureCtx(forMic){
+    // iPhone: pick the audio session before the context runs. 'playback' also lets sound through the silent switch.
+    if (forMic) setSession('play-and-record'); else if (!mic) setSession('playback');
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    wake();
+  }
+  function centsBetween(a, b){ return 1200*Math.log(a/b)/Math.LN2; }
   function stop(){
     if (!cur) return;
     cur.timers.forEach(clearTimeout);
@@ -458,23 +564,211 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     if (cur.onStep) cur.onStep(-1);
     cur = null;
   }
-  function play(shapes, onStep){
-    if (!soundOn) return;
+  function playSeq(count, make, onStep, gap, tail){
     try {
-      if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch(e){} }
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
+      ensureCtx();
       stop();
       var gain = actx.createGain(); gain.gain.value = .9; gain.connect(actx.destination);
       var t0 = actx.currentTime + .03, srcs = [], timers = [];
-      shapes.forEach(function(sh, k){
-        var src = actx.createBufferSource(); src.buffer = strum(sh); src.connect(gain); src.start(t0 + k*STEP); srcs.push(src);
-        timers.push(setTimeout(function(){ if (onStep) onStep(k); }, k*STEP*1000));
-      });
-      timers.push(setTimeout(function(){ if (onStep) onStep(-1); }, (shapes.length-1)*STEP*1000 + 900));
+      for (var k=0; k<count; k++) (function(k){
+        var src = actx.createBufferSource(); src.buffer = toBuffer(make(k, actx.sampleRate)); src.connect(gain); src.start(t0 + k*gap); srcs.push(src);
+        timers.push(setTimeout(function(){ if (onStep) onStep(k); }, k*gap*1000));
+      })(k);
+      timers.push(setTimeout(function(){ if (onStep) onStep(-1); }, (count-1)*gap*1000 + tail));
       cur = {gain:gain, srcs:srcs, timers:timers, onStep:onStep};
     } catch(e){}
   }
+  function play(shapes, onStep){
+    if (!soundOn) return;
+    playSeq(shapes.length, function(k, sr){ return strumSamples(shapes[k], sr); }, onStep, STEP, 900);
+  }
+
+  /* ---------- tuner ---------- */
+  var STRINGS = [{n:'6th',name:'E',midi:40},{n:'5th',name:'A',midi:45},{n:'4th',name:'D',midi:50},{n:'3rd',name:'G',midi:55},{n:'2nd',name:'B',midi:59},{n:'1st',name:'E',midi:64}];
+  STRINGS.forEach(function(s){ s.hz = 440*Math.pow(2, (s.midi-69)/12); });
+  function byId(id){ return document.getElementById(id); }
+  var readout = byId('readout'), tnStart = byId('tnStart'), mic = null, micWait = false;
+
+  // Pitch from a slice of sound (YIN): find the shortest shift at which the wave lines up with itself.
+  function detectPitch(buf, sr){
+    var n = buf.length, i, j, x, s, tau, rms = 0;
+    for (i=0; i<n; i++) rms += buf[i]*buf[i];
+    if (Math.sqrt(rms/n) < .008) return 0;
+    var tMin = Math.floor(sr/450), tMax = Math.min(Math.ceil(sr/62), (n>>1)-2), W = n - tMax - 2;
+    var d = new Float32Array(tMax+2), sum = 0, best = -1;
+    d[0] = 1;
+    for (tau=1; tau<=tMax+1; tau++){
+      s = 0;
+      for (j=0; j<W; j++){ x = buf[j]-buf[j+tau]; s += x*x; }
+      sum += s;
+      d[tau] = sum ? s*tau/sum : 1;
+    }
+    for (tau=tMin; tau<=tMax; tau++){
+      if (d[tau] < .12){ while (tau < tMax && d[tau+1] < d[tau]) tau++; best = tau; break; }
+    }
+    if (best < 0){
+      var low = 1;
+      for (tau=tMin; tau<=tMax; tau++) if (d[tau] < low){ low = d[tau]; best = tau; }
+      if (low > .3) return 0;
+    }
+    var a = d[best-1], b = d[best], c = d[best+1], den = a - 2*b + c;
+    return sr/(best + (den ? .5*(a-c)/den : 0));
+  }
+
+  function markString(i){ for (var k=0; k<6; k++) byId('string-'+k).classList.toggle('hit', k===i); }
+  function tunerIdle(listening){
+    readout.className = 'readout idle';
+    byId('tnString').textContent = listening ? 'Listening' : 'Tuner is off';
+    byId('tnNote').textContent = '–';
+    byId('tnStatus').textContent = listening ? 'Pluck one string and let it ring.' : 'Start the tuner, then pluck one string.';
+    byId('tnHz').textContent = '';
+    byId('mtPick').style.transform = 'translateX(0px)';
+    markString(-1);
+  }
+  function tunerShow(i, cents, hz){
+    var s = STRINGS[i], off = Math.abs(cents), ok = off <= 5, r = Math.round(off);
+    readout.className = 'readout' + (ok ? ' ok' : '');
+    byId('tnString').textContent = s.n + ' string';
+    byId('tnNote').textContent = s.name;
+    byId('tnStatus').textContent = ok ? 'In tune'
+      : off > 50 ? (cents < 0 ? 'Much too low. Tune up.' : 'Much too high. Tune down.')
+      : r + (r===1 ? ' cent ' : ' cents ') + (cents < 0 ? 'flat. Tune up.' : 'sharp. Tune down.');
+    byId('tnHz').textContent = hz.toFixed(1) + ' Hz, aiming for ' + s.hz.toFixed(1) + ' Hz';
+    byId('mtPick').style.transform = 'translateX(' + (Math.max(-50, Math.min(50, cents))*3.6).toFixed(1) + 'px)';
+    markString(i);
+  }
+  function micTick(){
+    if (!mic) return;
+    // a stalled context keeps handing back its last slice of sound, which would freeze the reading
+    var now = Date.now(), f = 0;
+    if (actx.state !== 'running') wake();
+    else if (actx.currentTime !== mic.clock){
+      mic.clock = actx.currentTime;
+      mic.an.getFloatTimeDomainData(mic.buf);
+      f = detectPitch(mic.buf, actx.sampleRate);
+    }
+    if (f < 65 || f > 420){
+      if (mic.shown && now - mic.heard > 1800){ mic.shown = false; mic.hist = []; mic.jump = 0; tunerIdle(true); }
+      return;
+    }
+    mic.heard = now;
+    // a jump of more than a semitone: ignore it once (a glitch), switch on the second (a different string)
+    var last = mic.hist[mic.hist.length-1];
+    if (last && Math.abs(centsBetween(f, last)) > 100){
+      if (mic.jump && Math.abs(centsBetween(f, mic.jump)) < 100){ mic.hist = []; mic.jump = 0; }
+      else { mic.jump = f; return; }
+    } else mic.jump = 0;
+    mic.hist.push(f); if (mic.hist.length > 5) mic.hist.shift();
+    var med = mic.hist.slice().sort(function(p, q){ return p-q; })[mic.hist.length >> 1];
+    var best = 0, bc = 1e9;
+    STRINGS.forEach(function(s, i){
+      var c = centsBetween(med, s.hz);
+      if (Math.abs(c) < Math.abs(bc)){ bc = c; best = i; }
+    });
+    mic.cents = (mic.shown && mic.string === best) ? mic.cents + (bc - mic.cents)*.5 : bc;
+    mic.string = best; mic.shown = true;
+    tunerShow(best, mic.cents, med);
+  }
+  function paintStart(){
+    tnStart.disabled = micWait;
+    tnStart.textContent = micWait ? 'Waiting for the microphone' : mic ? 'Stop tuner' : 'Start tuner';
+    tnStart.classList.toggle('on', !!mic);
+  }
+  function stopMic(){
+    if (mic){
+      clearInterval(mic.timer);
+      try { mic.stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+      try { mic.src.disconnect(); mic.an.disconnect(); mic.mute.disconnect(); } catch(e){}
+      mic = null;
+    }
+    setSession('playback');
+    paintStart();
+    tunerIdle(false);
+  }
+  function micFail(){
+    micWait = false;
+    stopMic();
+    var m = byId('tnMsg');
+    m.textContent = "The microphone isn't available here. If your browser asked and you said no, allow microphone access for this site and try again. You can still tune by ear with the reference notes.";
+    m.hidden = false;
+  }
+  function startMic(){
+    if (mic || micWait) return;
+    byId('tnMsg').hidden = true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ micFail(); return; }
+    stop();
+    try { ensureCtx(true); } catch(e){ micFail(); return; }
+    micWait = true; paintStart();
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}}).then(function(stream){
+      micWait = false;
+      try {
+        if (byId('view-tuner').hidden || document.hidden) throw new Error('left the tuner');
+        wake();
+        // the analyser feeds a silent output so every browser keeps it running
+        var src = actx.createMediaStreamSource(stream), an = actx.createAnalyser(), mute = actx.createGain();
+        an.fftSize = 4096; mute.gain.value = 0;
+        src.connect(an); an.connect(mute); mute.connect(actx.destination);
+        mic = {stream:stream, src:src, an:an, mute:mute, buf:new Float32Array(4096), hist:[], jump:0, clock:-1, shown:false, heard:0, cents:0, string:-1};
+        mic.timer = setInterval(micTick, 70);
+        paintStart(); tunerIdle(true);
+      } catch(err){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        if (byId('view-tuner').hidden || document.hidden){ setSession('playback'); paintStart(); } else micFail();
+      }
+    }).catch(micFail);
+  }
+  (function(){
+    var h = '', t = '';
+    STRINGS.forEach(function(s, i){
+      h += '<button class="string" id="string-'+i+'" type="button" data-i="'+i+'" aria-label="Play the '+s.n+' string, '+s.name+', '+s.hz.toFixed(1)+' hertz">'
+        + '<span class="sn">'+s.n+'</span><span class="nm">'+s.name+'</span><span class="hz">'+s.hz.toFixed(1)+' Hz</span></button>';
+    });
+    byId('strings').innerHTML = h;
+    for (var c=-50; c<=50; c+=10){
+      var x = 200 + c*3.6, big = c % 50 === 0;
+      t += '<line class="mt-tick'+(big ? ' big' : '')+'" x1="'+x+'" x2="'+x+'" y1="'+(big ? 40 : 44)+'" y2="'+(big ? 62 : 58)+'"/>';
+    }
+    byId('mtTicks').innerHTML = t;
+  })();
+  byId('strings').addEventListener('click', function(e){
+    var b = e.target.closest('.string');
+    if (!b) return;
+    var s = STRINGS[+b.getAttribute('data-i')];
+    if (mic) stopMic();   // otherwise the tuner would listen to its own note, and iPhones play quietly while recording
+    playSeq(1, function(k, sr){ return refSamples(s.midi, sr); }, function(step){ b.classList.toggle('playing', step===0); }, 0, 3200);
+  });
+  tnStart.addEventListener('click', function(){ if (mic) stopMic(); else startMic(); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden && mic) stopMic(); });
+
+  /* ---------- tabs ---------- */
+  var TABS = ['circle', 'tuner'];
+  function showTab(name, fromHash){
+    if (TABS.indexOf(name) < 0) name = 'circle';
+    TABS.forEach(function(t){
+      var on = t === name, tab = byId('tab-'+t);
+      byId('view-'+t).hidden = !on;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+    });
+    stop();
+    if (name !== 'tuner' && mic) stopMic();
+    // replace, not push: swiping back shouldn't step through tabs
+    if (!fromHash){ try { if (location.hash.slice(1) !== name) location.replace('#'+name); } catch(e){} }
+  }
+  document.querySelector('.tabs').addEventListener('click', function(e){
+    var b = e.target.closest('[role="tab"]');
+    if (b) showTab(b.id.slice(4));
+  });
+  document.querySelector('.tabs').addEventListener('keydown', function(e){
+    var now = byId('view-tuner').hidden ? 'circle' : 'tuner', next;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') next = now === 'circle' ? 'tuner' : 'circle';
+    else if (e.key === 'Home') next = 'circle';
+    else if (e.key === 'End') next = 'tuner';
+    else return;
+    e.preventDefault();
+    showTab(next); byId('tab-'+next).focus();
+  });
+  window.addEventListener('hashchange', function(){ showTab(location.hash.slice(1), true); });
 
   /* ---------- state ---------- */
   function store(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
@@ -514,6 +808,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   var saved = (load('cof-key') || '').split(':'), sp = parseInt(saved[0], 10);
   if (sp >= 0 && sp < 12 && (saved[1]==='major' || saved[1]==='minor')) select(sp, saved[1], false);
   else select(0, 'major', false);
+  showTab(location.hash.slice(1) || 'circle', true);
 })();
 </script>
 

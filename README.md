@@ -4,6 +4,8 @@ An interactive circle of fifths for guitar. Major keys sit on the outer ring and
 
 For the chosen root the page shows the key signature, the scale, a chord diagram for each of the seven chords in the key, four progressions you can play back, and the scale across the first twelve frets.
 
+A second tab is a guitar tuner for standard tuning (E A D G B E). It listens through the microphone, works out which string you plucked and shows how many cents flat or sharp it is. It also plays a reference note for each string, for tuning by ear. The microphone needs HTTPS (or `localhost`) and the browser's permission; nothing is recorded or sent anywhere.
+
 ## Files
 
 - `index.html` is the whole app: markup, styles and script in one file, no build step.
