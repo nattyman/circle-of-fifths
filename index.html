@@ -148,6 +148,9 @@ h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.75rem,4.2vw
 .prog .names span{padding:0 5px;border-radius:5px;transition:background .15s,color .15s}
 .prog .names span.on{background:var(--accent);color:var(--on-accent)}
 .prog .meta{font-size:.8rem;color:var(--ink-2)}
+.prog{align-content:center}
+.prog .names span.out{text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:5px}
+.more{font:inherit;font-weight:600;font-size:.92rem;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer;align-self:flex-start}
 
 .neck{overflow-x:auto;border-radius:8px}
 .neck svg{display:block;width:100%;min-width:640px;height:auto}
@@ -297,12 +300,41 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     d:['x3454x','x4565x','xx0131','xx1242','xx2353','xx3464','xx4575','xx5686','xx6797','x0121x','x1232x','x2343x']
   };
   var PROGS = {
-    major:[[[0,3,4],'Three-chord rock and blues'],[[0,4,5,3],'Four-chord pop'],[[0,5,3,4],'Fifties doo-wop'],[[1,4,0],'Jazz turnaround']],
-    minor:[[[0,3,4],'Minor three-chord'],[[0,5,6],'Rock minor climb'],[[0,5,2,6],'Four-chord minor pop'],[[0,6,5,6],'Down and back']]
+    // Roman numerals in the key's own scale. Capital = major chord, small = minor, b or # moves the root a fret.
+    // Anything that isn't one of the key's seven chords (bVII, a major V in a minor key) is a borrowed chord.
+    major:[
+      ['I IV V','Three-chord rock and blues'],['I V vi IV','Four-chord pop'],['I vi IV V','Fifties doo-wop'],['ii V I','Jazz turnaround'],
+      ['vi IV I V','Pop, starting on the minor'],['IV I V vi','Pop, starting on the four'],['I IV vi V','Pop variation'],['I IV I V','Folk and country'],
+      ['I IV V IV','Garage rock loop'],['I iii IV V','Sixties pop climb'],['I vi ii V','Turnaround'],['iii vi ii V I','Circle walk, a fifth down each time'],
+      ['IV V iii vi','Royal road'],['I V vi iii IV I IV V','Canon'],['I I I I IV IV I I V IV I V','Twelve-bar blues'],
+      ['I bVII IV','Mixolydian rock'],['I bVI bVII','Borrowed-chord climb'],['I IV iv I','Minor four'],['I III IV iv','Chromatic drama'],['I bIII IV','Blues-rock']
+    ],
+    minor:[
+      ['i iv v','Minor three-chord'],['i VI VII','Rock minor climb'],['i VI III VII','Four-chord minor pop'],['i VII VI VII','Down and back'],
+      ['i VII VI V','Andalusian cadence'],['i iv V','Minor with a major five'],['i VII VI','Rock minor descent'],['VI VII i','Aeolian cadence'],
+      ['i III VII VI','Minor pop variation'],['i III VI VII','Minor climb'],['VI III VII i','Minor pop, starting on the six'],['i VI iv VII','Minor loop with the four'],
+      ['i VI iv V','Minor ballad'],['i iv VI V','Turn to the major five'],['i iv VII III','Circle walk'],['i iv VII III VI ii° V i','Full circle of fifths'],
+      ['i v VI III iv i iv V','Canon in minor'],['i i i i iv iv i i VI V i i','Twelve-bar minor blues'],['i IV','Dorian vamp'],['i bII','Phrygian vamp']
+    ]
   };
   var OPEN = [40,45,50,55,59,64];
 
-  var state = {p:0, mode:'major'}, rot = 0, soundOn = true, key = null;
+  var state = {p:0, mode:'major'}, rot = 0, soundOn = true, key = null, moreProgs = false;
+  var ROMAN = {i:0, ii:1, iii:2, iv:3, v:4, vi:5, vii:6}, PLAIN = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+  // one step of a progression ('vi', 'bVII', 'ii°') as a chord in the current key
+  function chordFor(token){
+    var m = /^([b#]?)([ivIV]+)(°?)$/.exec(token), idx = ROMAN[m[2].toLowerCase()], shift = m[1]==='b' ? -1 : m[1]==='#' ? 1 : 0;
+    var q = m[3] ? 'd' : m[2] === m[2].toUpperCase() ? 'M' : 'm';
+    if (!shift && q === QUAL[key.mode][idx]) return key.chords[idx];
+    var deg = key.scale[idx], pc = (deg.pc + shift + 12) % 12, root = deg.name;
+    if (shift){
+      var acc = (root.indexOf('♯')>0 ? 1 : root.indexOf('♭')>0 ? -1 : 0) + shift;
+      root = root[0] + (acc===1 ? '♯' : acc===-1 ? '♭' : '');
+      if (acc > 1 || acc < -1 || /^(C♭|F♭|E♯|B♯)$/.test(root)) root = PLAIN[pc];   // name it the way a guitarist would
+    }
+    return {name: chordName(root, q), q:q, num: (m[1]==='b' ? '♭' : m[1]==='#' ? '♯' : '') + m[2] + m[3], shape: SHAPES[q][pc], out:true};
+  }
+  function progChords(i){ return PROGS[key.mode][i][0].split(' ').map(chordFor); }
   var wheel = document.getElementById('wheel'), spin = document.getElementById('spin'), sheet = document.getElementById('sheet');
   var wedges = [];
 
@@ -469,12 +501,16 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       + (maj ? '' : ' Many minor-key songs swap the '+k.chords[4].name+' for a major '+k.scale[4].name+' to pull harder back to '+k.chords[0].name+'.')+'</p></section>';
 
     h += '<section class="block"><h3>Progressions to try</h3><div class="progs">';
-    PROGS[k.mode].forEach(function(pr,i){
+    var list = PROGS[k.mode];
+    list.slice(0, moreProgs ? list.length : 4).forEach(function(pr,i){
+      var ch = progChords(i);
       h += '<button class="prog" id="prog-'+i+'" type="button" data-i="'+i+'"><span class="play"><svg viewBox="0 0 10 10"><path d="M1 0l9 5-9 5z"/></svg></span><span class="names">'
-        + pr[0].map(function(d){ return '<span>'+k.chords[d].name+'</span>'; }).join('')
-        + '</span><span class="meta">'+pr[0].map(function(d){ return k.chords[d].num; }).join(' – ')+' · '+pr[1]+'</span></button>';
+        + ch.map(function(c){ return '<span'+(c.out ? ' class="out"' : '')+'>'+c.name+'</span>'; }).join('')
+        + '</span><span class="meta">'+ch.map(function(c){ return c.num; }).join(' – ')+' · '+pr[1]+'</span></button>';
     });
-    h += '</div></section>';
+    h += '</div><button class="more" id="progMore" type="button" aria-expanded="'+moreProgs+'">'+(moreProgs ? 'Show fewer' : 'Show '+(list.length-4)+' more')+'</button>';
+    if (moreProgs) h += '<p class="note-line">Underlined chords are borrowed from outside the key. Tap a progression again to stop it.</p>';
+    h += '</section>';
 
     h += '<section class="block"><h3>The scale on the neck</h3><div class="neck">'+neck()+'</div>'
       + '<p class="note-line">High e string on top and low E on the bottom, the way tab is written. Red dots are the root, '+k.tonic+'.</p></section>';
@@ -490,11 +526,21 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       play([c.shape], function(step){ b.classList.toggle('playing', step===0); });
       return;
     }
+    if (b.id === 'progMore'){
+      stop();
+      moreProgs = !moreProgs;
+      store('cof-more', moreProgs ? '1' : '0');
+      paintSheet();
+      byId('progMore').focus();
+      return;
+    }
     if (b.classList.contains('prog')){
-      var pr = PROGS[key.mode][+b.getAttribute('data-i')][0], spans = b.querySelectorAll('.names span');
-      play(pr.map(function(d){ return key.chords[d].shape; }), function(step){
+      if (cur && cur.tag === b.id){ stop(); return; }   // tapping the one that's playing stops it
+      var spans = b.querySelectorAll('.names span');
+      play(progChords(+b.getAttribute('data-i')).map(function(c){ return c.shape; }), function(step){
         for (var i=0; i<spans.length; i++) spans[i].classList.toggle('on', i===step);
       });
+      if (cur) cur.tag = b.id;
     }
   });
 
@@ -595,7 +641,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
         var src = actx.createBufferSource(); src.buffer = toBuffer(make(k, actx.sampleRate)); src.connect(gain); src.start(t0 + k*gap); srcs.push(src);
         timers.push(setTimeout(function(){ if (onStep) onStep(k); }, k*gap*1000));
       })(k);
-      timers.push(setTimeout(function(){ if (onStep) onStep(-1); }, (count-1)*gap*1000 + tail));
+      timers.push(setTimeout(function(){ if (onStep) onStep(-1); cur = null; }, (count-1)*gap*1000 + tail));
       cur = {gain:gain, srcs:srcs, timers:timers, onStep:onStep};
     } catch(e){}
   }
@@ -861,6 +907,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
   buildWheel();
   if (load('cof-sound') === '0') soundOn = false;
+  moreProgs = load('cof-more') === '1';
   paintSound();
   var saved = (load('cof-key') || '').split(':'), sp = parseInt(saved[0], 10);
   if (sp >= 0 && sp < 12 && (saved[1]==='major' || saved[1]==='minor')) select(sp, saved[1], false);
