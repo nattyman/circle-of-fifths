@@ -31,7 +31,7 @@ img{max-width:100%}
   --key:#BDE2D6; --key-ink:#0E3A31; --key-strong:#23806C; /* surf green: chords in the key */
   --wedge:#FBFDFC; --wedge-2:#DCE6E1;
   /* instrument colours, the same in both themes */
-  --rosewood:#3A2420; --fretwire:#C9CED1; --string:#D8C79C; --pearl:#F2ECDD; --pearl-ink:#2B1D19;
+  --rosewood:#3A2420; --fretwire:#C9CED1; --string:#D8C79C; --pearl:#F2ECDD; --pearl-ink:#2B1D19; --surf:#5FC2AA;
   --hole:#1A1412; --hole-ink:#F2ECDD;
   --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
   --font-body:"DM Sans","Segoe UI",system-ui,-apple-system,sans-serif;
@@ -172,6 +172,20 @@ h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.75rem,4.2vw
 .tabs{display:inline-flex;gap:4px;padding:4px;margin-bottom:26px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
 .tabs button{font:inherit;font-weight:600;font-size:.95rem;color:var(--ink-2);background:transparent;border:0;border-radius:999px;padding:8px 18px;cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.tabs .short{display:none}
+@media (max-width:480px){.tabs .long{display:none}.tabs .short{display:inline}}
+
+/* modes */
+.md{display:flex;flex-direction:column;gap:22px;max-width:980px}
+.md-text{margin:0 0 14px;max-width:60ch}
+#mdList{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));max-width:760px}
+#mdList .chip{flex-direction:column;align-items:flex-start;gap:0;min-width:0}
+.scale li.ch{border-bottom-color:var(--key-strong)}
+.scale li.on{background:var(--key)}
+.nk-dot.c{fill:var(--surf)}
+.nk-open.c{fill:var(--surf);stroke:none}
+.nk-t.c{fill:var(--pearl-ink)}
+.seg.tight button{padding:7px 11px}
 @media (max-width:430px){.tabs button{padding:8px 11px;font-size:.88rem}}
 
 /* voicings */
@@ -239,8 +253,9 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 <body>
 <div class="wrap">
   <div class="tabs" role="tablist" aria-label="Tools">
-    <button role="tab" type="button" id="tab-circle" aria-controls="view-circle" aria-selected="true">Circle of fifths</button>
+    <button role="tab" type="button" id="tab-circle" aria-controls="view-circle" aria-selected="true" aria-label="Circle of fifths"><span class="long">Circle of fifths</span><span class="short">Circle</span></button>
     <button role="tab" type="button" id="tab-voicings" aria-controls="view-voicings" aria-selected="false" tabindex="-1">Voicings</button>
+    <button role="tab" type="button" id="tab-modes" aria-controls="view-modes" aria-selected="false" tabindex="-1">Modes</button>
     <button role="tab" type="button" id="tab-tuner" aria-controls="view-tuner" aria-selected="false" tabindex="-1">Tuner</button>
   </div>
 
@@ -327,6 +342,29 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
         <div class="vx-row" id="vxAlts"></div>
         <p class="note-line">Tap a shape to use it in the progression; the chords around it adjust. <button class="linkish" id="vxReset" type="button" hidden>Go back to the suggested shape</button></p>
       </section>
+    </div>
+  </section>
+
+  <section id="view-modes" role="tabpanel" aria-labelledby="tab-modes" hidden>
+    <header class="top">
+      <div>
+        <h1>Modes</h1>
+        <p class="lede">The seven modes and the two pentatonic scales, laid out on the neck. Each mode uses the notes of a major key, started from a different one of them.</p>
+      </div>
+    </header>
+    <div class="md">
+      <div class="vx-switches">
+        <div class="field">
+          <span id="mdViewLabel">Show (change the key on the circle)</span>
+          <div class="seg" role="group" aria-labelledby="mdViewLabel">
+            <button type="button" id="mdView-key" aria-pressed="true">Modes of <span id="mdKeyName">C major</span></button>
+            <button type="button" id="mdView-root" aria-pressed="false">All starting on <span id="mdRootName">C</span></button>
+          </div>
+        </div>
+        <button class="sound" id="sound3" type="button" aria-pressed="true"><span class="led"></span><span class="sound-label">Sound on</span></button>
+      </div>
+      <div class="chips" id="mdList" role="group" aria-label="Mode or scale"></div>
+      <div class="sheet" id="mdDetail"></div>
     </div>
   </section>
 
@@ -732,11 +770,13 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       stop();
       var gain = actx.createGain(); gain.gain.value = .9; gain.connect(actx.destination);
       var t0 = actx.currentTime + .03, srcs = [], timers = [];
+      // gap: seconds between sounds, or a function giving each sound's start time
+      var at = typeof gap === 'function' ? gap : function(k){ return k*gap; };
       for (var k=0; k<count; k++) (function(k){
-        var src = actx.createBufferSource(); src.buffer = toBuffer(make(k, actx.sampleRate)); src.connect(gain); src.start(t0 + k*gap); srcs.push(src);
-        timers.push(setTimeout(function(){ if (onStep) onStep(k); }, k*gap*1000));
+        var src = actx.createBufferSource(); src.buffer = toBuffer(make(k, actx.sampleRate)); src.connect(gain); src.start(t0 + at(k)); srcs.push(src);
+        timers.push(setTimeout(function(){ if (onStep) onStep(k); }, at(k)*1000));
       })(k);
-      timers.push(setTimeout(function(){ if (onStep) onStep(-1); cur = null; }, (count-1)*gap*1000 + tail));
+      timers.push(setTimeout(function(){ if (onStep) onStep(-1); cur = null; }, at(count-1)*1000 + tail));
       cur = {gain:gain, srcs:srcs, timers:timers, onStep:onStep};
     } catch(e){}
   }
@@ -1219,8 +1259,194 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     saveVx(); paintVoicings();
   });
 
+  /* ---------- modes ---------- */
+  /* MD-ENGINE-START: pure functions and data, testable without the page (they use LET, NAT, OPEN and pcOf from above) */
+  // from: which note of the parent major scale the mode starts on. mark: the notes, in semitones above the root, that give it its character.
+  // five/of: a pentatonic scale is five notes picked from one of the seven-note modes.
+  var MODES = [
+    {name:'Ionian', iv:[0,2,4,5,7,9,11], deg:['1','2','3','4','5','6','7'], chord:'M7', mark:[], from:0, text:'The major scale itself. Bright and settled, and the yardstick the other modes are measured against.'},
+    {name:'Dorian', iv:[0,2,3,5,7,9,10], deg:['1','2','♭3','4','5','6','♭7'], chord:'m7', mark:[9], from:1, text:'Natural minor with the 6th raised. Minor, but warmer and less sad: soul, funk and Latin rock.'},
+    {name:'Phrygian', iv:[0,1,3,5,7,8,10], deg:['1','♭2','♭3','4','5','♭6','♭7'], chord:'m7', mark:[1], from:2, text:'Natural minor with the 2nd lowered. Dark and Spanish-sounding: flamenco and metal.'},
+    {name:'Lydian', iv:[0,2,4,6,7,9,11], deg:['1','2','3','♯4','5','6','7'], chord:'M7', mark:[6], from:3, text:'Major with the 4th raised. Bright and floating: film music and dreamy rock.'},
+    {name:'Mixolydian', iv:[0,2,4,5,7,9,10], deg:['1','2','3','4','5','6','♭7'], chord:'7', mark:[10], from:4, text:'Major with the 7th lowered. The sound of dominant seventh chords: blues, rock and country.'},
+    {name:'Aeolian', iv:[0,2,3,5,7,8,10], deg:['1','2','♭3','4','5','♭6','♭7'], chord:'m7', mark:[], from:5, text:'The natural minor scale. Sad and serious, and the yardstick for the minor modes.'},
+    {name:'Locrian', iv:[0,1,3,5,6,8,10], deg:['1','♭2','♭3','4','♭5','♭6','♭7'], chord:'h7', mark:[1,6], from:6, text:'Natural minor with the 2nd and 5th lowered. Unstable, because its home chord is half-diminished (m7♭5); heard in passing more than as a home.'},
+    {name:'Major pentatonic', five:[0,1,2,4,5], of:0, iv:[0,2,4,7,9], deg:['1','2','3','5','6'], chord:'6', mark:[], from:0, text:'The major scale without its 4th and 7th, the two notes most likely to clash. Country, pop and melodic rock.'},
+    {name:'Minor pentatonic', five:[0,2,3,4,6], of:5, iv:[0,3,5,7,10], deg:['1','♭3','4','5','♭7'], chord:'m7', mark:[], from:5, text:'Natural minor without its 2nd and 6th. The first scale of rock and blues lead playing.'}
+  ];
+  // a seven-note scale from a named root, one letter per note; cost counts its sharps and flats (doubles count heavily)
+  function mdSpell(root, iv){
+    var li = LET.indexOf(root[0]), rp = pcOf(root), cost = 0;
+    var notes = iv.map(function(x, d){
+      var L = LET[(li+d) % 7], pc = (rp+x) % 12, diff = ((pc - NAT[L] + 18) % 12) - 6;
+      cost += Math.abs(diff) > 1 ? 10 : Math.abs(diff);
+      return {name: L + (diff===1 ? '♯' : diff===-1 ? '♭' : diff===2 ? '𝄪' : diff===-2 ? '𝄫' : ''), pc:pc};
+    });
+    notes.cost = cost;
+    return notes;
+  }
+  // the same scale from the root's other name (C♯ for D♭) when that reads more simply
+  var MD_TWIN = {'C♯':'D♭','D♭':'C♯','D♯':'E♭','E♭':'D♯','F♯':'G♭','G♭':'F♯','G♯':'A♭','A♭':'G♯','A♯':'B♭','B♭':'A♯'};
+  function mdSpellBest(root, iv){
+    var a = mdSpell(root, iv), b = MD_TWIN[root] ? mdSpell(MD_TWIN[root], iv) : null;
+    return b && b.cost < a.cost ? b : a;
+  }
+  // One fingering pattern: two notes on each string for a pentatonic scale, three for a mode, starting from note k of the scale
+  // on the low E string. Returns [{s: string, f: fret, n: which note of the scale, midi}] from the lowest note up.
+  function mdPattern(iv, rootPc, k){
+    var len = iv.length, nps = len === 5 ? 2 : 3, p = (rootPc + iv[k] + 8) % 12, out, ok, shift, j;
+    for (shift = 0; shift <= 12; shift += 12){
+      out = []; ok = true;
+      for (j = 0; j < 6*nps; j++){
+        var idx = k + j, s = Math.floor(j/nps), midi = 40 + p + shift + iv[idx % len] - iv[k] + 12*Math.floor(idx/len);
+        if (midi - OPEN[s] < 0) ok = false;       // would fall below an open string: use the same pattern an octave up
+        out.push({s:s, f:midi - OPEN[s], n:idx % len, midi:midi});
+      }
+      if (ok) break;
+    }
+    return out;
+  }
+  /* MD-ENGINE-END */
+
+  // view: 'key' = the modes of the current key, 'root' = every mode started on the current root. pat: 0 = whole neck, else a pattern number.
+  var md = {view:'key', mode:1, pat:0, lab:'note', scale:null};
+  var ORD = ['1st','2nd','3rd','4th','5th','6th','7th'];
+  function saveMd(){ store('cof-md', md.view+':'+md.mode+':'+md.pat+':'+md.lab); }
+  function mdScale(i){
+    var m = MODES[i], seven = m.five ? MODES[m.of] : m, parent = key.mode === 'major' ? key.scale : buildKey(key.p, 'major').scale, all, parentName;
+    if (md.view === 'key'){
+      all = seven.iv.map(function(x, d){ return parent[(m.from + d) % 7]; });
+      parentName = parent[0].name;
+    } else {
+      all = mdSpellBest(key.tonic, seven.iv);
+      parentName = all[(7 - m.from) % 7].name;   // the parent key's own note within the mode, so it is spelled the same way
+    }
+    var picked = m.five ? m.five.map(function(x){ return all[x]; }) : all;
+    return {
+      m:m, root:picked[0], parentName:parentName,
+      title: picked[0].name + ' ' + (m.five ? m.name.toLowerCase() : m.name),
+      notes: picked.map(function(n, d){ return {name:n.name, pc:n.pc, deg:m.deg[d], mark:m.mark.indexOf(m.iv[d]) >= 0}; }),
+      same: i === 0 ? ['Also called', 'the major scale'] : i === 5 ? ['Also called', 'the natural minor scale']
+        : i === 7 ? ['Same notes as', all[5].name + ' minor pentatonic'] : i === 8 ? ['Same notes as', parentName + ' major pentatonic'] : ['Same notes as', parentName + ' major']
+    };
+  }
+  // a stretch of fretboard from fret lo to fret hi (lo 0 includes the open strings), with labelled dots
+  function board(lo, hi, dots, aria){
+    var open = lo === 0, first = open ? 1 : lo, L = open ? 46 : 16, FW = 55, n = hi - first + 1, W = L + n*FW + 16, o, f, row;
+    function X(fr){ return fr === 0 ? 22 : L + (fr - first + .5)*FW; }
+    function Y(r){ return 24 + r*28; }
+    o = '<svg viewBox="0 0 '+W+' 204" style="min-width:'+Math.min(W, 560)+'px;max-width:'+Math.round(W*1.25)+'px" role="img" aria-label="'+aria+'">';
+    o += '<rect class="nk-board" x="'+L+'" y="9" width="'+(n*FW)+'" height="170" rx="3"/>';
+    for (f=first; f<=hi; f++){
+      if (f === 12) o += '<circle class="nk-inlay" cx="'+X(f)+'" cy="66" r="3"/><circle class="nk-inlay" cx="'+X(f)+'" cy="122" r="3"/>';
+      else if (f===3 || f===5 || f===7 || f===9 || f===15 || f===17 || f===19) o += '<circle class="nk-inlay" cx="'+X(f)+'" cy="94" r="3"/>';
+      o += '<line class="nk-fret" x1="'+(L+(f-first+1)*FW)+'" x2="'+(L+(f-first+1)*FW)+'" y1="9" y2="179"/>';
+    }
+    // the left edge is the nut when the stretch starts at the open strings or at fret 1, otherwise the fret wire before it
+    o += first === 1 ? '<rect class="nk-nut" x="'+(L-3)+'" y="9" width="6" height="170" rx="1.5"/>' : '<line class="nk-fret" x1="'+L+'" x2="'+L+'" y1="9" y2="179"/>';
+    for (row=0; row<6; row++) o += '<line class="nk-string" x1="'+L+'" x2="'+(L+n*FW)+'" y1="'+Y(row)+'" y2="'+Y(row)+'" stroke-width="'+(1+row*.32)+'"/>';
+    dots.forEach(function(d){
+      o += '<circle class="'+(d.f === 0 ? 'nk-open' : 'nk-dot')+d.cls+'" cx="'+X(d.f)+'" cy="'+Y(d.row)+'" r="10.5"/>';
+      o += '<text class="nk-t'+(d.f === 0 ? ' o' : '')+d.cls+'" x="'+X(d.f)+'" y="'+(Y(d.row)+.5)+'">'+d.text+'</text>';
+    });
+    for (f=first; f<=hi; f++) if (!open || f===3 || f===5 || f===7 || f===9 || f===12 || f===15) o += '<text class="nk-n" x="'+X(f)+'" y="197">'+f+'</text>';
+    return o + '</svg>';
+  }
+  function paintModes(){
+    var h = '', i;
+    byId('mdKeyName').textContent = (key.mode === 'major' ? key.tonic : POS[key.p][0]) + ' major';
+    byId('mdRootName').textContent = key.tonic;
+    byId('mdView-key').setAttribute('aria-pressed', md.view === 'key' ? 'true' : 'false');
+    byId('mdView-root').setAttribute('aria-pressed', md.view === 'root' ? 'true' : 'false');
+    for (i=0; i<MODES.length; i++){
+      var one = mdScale(i);
+      h += '<button class="chip sub" id="md-mode-'+i+'" type="button" aria-pressed="'+(i === md.mode)+'"><strong>'+one.title+'</strong><span>'
+        + (one.m.five ? 'five notes' : md.view === 'key' ? 'from the '+ORD[one.m.from]+' note' : 'notes of '+one.parentName+' major')+'</span></button>';
+    }
+    byId('mdList').innerHTML = h;
+
+    var sc = md.scale = mdScale(md.mode), m = sc.m, n = sc.notes.length, marks = sc.notes.filter(function(x){ return x.mark; });
+    if (md.pat > n) md.pat = 0;
+    h = '<div class="keyhead"><p class="eyebrow">'+(m.five ? 'Pentatonic scale' : 'Mode '+(md.mode+1)+' of 7')+'</p><h2><em>'+sc.root.name+'</em> '+(m.five ? m.name.toLowerCase() : m.name)+'</h2>'
+      + '<p class="md-text">'+m.text+'</p><ul class="facts"><li><span>Home chord</span><strong>'+sc.root.name+VX_SUFFIX[m.chord]+'</strong></li>'
+      + '<li><span>'+sc.same[0]+'</span><strong>'+sc.same[1]+'</strong></li>'
+      + (marks.length ? '<li><span>Character note'+(marks.length > 1 ? 's' : '')+'</span><strong>'+marks.map(function(x){ return x.name+' (the '+x.deg+')'; }).join(' and ')+'</strong></li>' : '')
+      + (md.view === 'root' && sc.root.name !== key.tonic ? '<li><span>Root</span><strong>'+sc.root.name+', the same note as '+key.tonic+'</strong></li>' : '')
+      + '</ul></div>';
+    h += '<section class="block"><h3>Formula</h3><ol class="scale" style="grid-template-columns:repeat('+n+',minmax(0,1fr));max-width:'+(n*74)+'px">';
+    sc.notes.forEach(function(x){ h += '<li'+(x.mark ? ' class="ch"' : '')+'><span class="deg">'+x.deg+'</span><span class="nn">'+x.name+'</span></li>'; });
+    h += '</ol><p class="note-line">The numbers compare each note with the major scale on the same root: ♭3 is a third lowered by one fret.</p></section>';
+
+    var dots = [], s, f, lo = 0, hi = 15, cap, what = n === 5 ? 'Box' : 'Pattern';
+    if (md.pat){
+      dots = mdPattern(m.iv, sc.root.pc, md.pat - 1);
+      lo = 99; hi = 0;
+      dots.forEach(function(d){ if (d.f < lo) lo = d.f; if (d.f > hi) hi = d.f; });
+      // only the minor pentatonic has box numbers everyone agrees on; the rest are named by the note they start on
+      cap = (md.mode === 8 ? 'Box '+md.pat : 'This '+what.toLowerCase())+' has '+(n === 5 ? 'two' : 'three')+' notes on each string and starts on '+sc.notes[md.pat-1].name+' (the '+sc.notes[md.pat-1].deg+'), '+(dots[0].f ? 'fret '+dots[0].f+' of the' : 'the open')+' low E string.';
+      lo = Math.max(0, lo - 1); hi += 1;
+    } else {
+      for (s=0; s<6; s++) for (f=0; f<=15; f++) for (i=0; i<n; i++) if ((OPEN[s]+f) % 12 === sc.notes[i].pc) dots.push({s:s, f:f, n:i});
+      cap = 'Every '+sc.title+' note up to the 15th fret.';
+    }
+    cap += ' Red is the root'+(marks.length > 1 ? ', green are the character notes' : marks.length ? ', green is the character note' : '')+'. High e string on top.';
+    h += '<section class="block"><h3>On the neck</h3><div class="vx-switches"><div class="field"><span id="mdPatLabel">'+(n === 5 ? 'The five boxes' : 'Three-notes-per-string patterns')+', by the note they start on</span>'
+      + '<div class="seg tight" role="group" aria-labelledby="mdPatLabel"><button type="button" id="md-pat-0" aria-pressed="'+(md.pat === 0)+'">Whole neck</button>';
+    for (i=1; i<=n; i++) h += '<button type="button" id="md-pat-'+i+'" aria-pressed="'+(md.pat === i)+'" aria-label="'+what+' starting on the '+sc.notes[i-1].deg+', '+say(sc.notes[i-1].name)+'">'+sc.notes[i-1].deg+'</button>';
+    h += '</div></div><div class="field"><span id="mdLabLabel">Label the dots with</span><div class="seg tight" role="group" aria-labelledby="mdLabLabel">'
+      + '<button type="button" id="md-lab-note" aria-pressed="'+(md.lab === 'note')+'">Notes</button><button type="button" id="md-lab-deg" aria-pressed="'+(md.lab === 'deg')+'">Numbers</button></div></div>'
+      + '<button class="tn-start" id="mdPlay" type="button">Play scale</button></div>';
+    h += '<div class="neck">'+board(lo, hi, dots.map(function(d){
+      var x = sc.notes[d.n];
+      return {row:5-d.s, f:d.f, text: md.lab === 'deg' ? x.deg : x.name, cls: d.n === 0 ? ' r' : x.mark ? ' c' : ''};
+    }), say(sc.title)+(md.pat ? ', '+what.toLowerCase()+' '+md.pat : ', whole neck'))+'</div><p class="note-line">'+cap+'</p></section>';
+    byId('mdDetail').innerHTML = h;
+  }
+  // the home chord, then the scale (or the chosen pattern) up and back down
+  function mdPlay(){
+    if (cur && cur.tag === 'md'){ stop(); return; }
+    if (!soundOn){ byId('sound3').focus(); return; }   // point at the switch that is keeping it quiet
+    var sc = md.scale, up = [], base = 40 + (sc.root.pc + 8) % 12;
+    if (md.pat) up = mdPattern(sc.m.iv, sc.root.pc, md.pat - 1);
+    else {
+      sc.m.iv.concat(12).forEach(function(x, n){
+        var midi = base + x, s = 5;
+        while (s > 0 && OPEN[s] > midi) s--;
+        up.push({s:s, f:midi - OPEN[s], n:n % sc.notes.length});
+      });
+    }
+    var seq = up.concat(up.slice(0, -1).reverse()), shapes = vxAll(sc.root.pc, sc.m.chord), chord = shapes[0];
+    shapes.forEach(function(v){ if (vxFit(v, 0) < vxFit(chord, 0)) chord = v; });
+    var cells = document.querySelectorAll('#mdDetail .scale li');
+    playSeq(seq.length + 1, function(k, sr){
+      if (k === 0) return strumSamples(chord.f, sr);
+      var one = [null, null, null, null, null, null];
+      one[seq[k-1].s] = seq[k-1].f;
+      return strumSamples(one, sr);
+    }, function(step){
+      for (var c=0; c<cells.length; c++) cells[c].classList.toggle('on', step > 0 && seq[step-1].n === c);
+      var btn = byId('mdPlay');
+      if (btn) btn.textContent = step >= 0 ? 'Stop' : 'Play scale';
+    }, function(k){ return k === 0 ? 0 : 1.1 + (k-1)*.3; }, 900);
+    if (cur) cur.tag = 'md';
+  }
+  byId('view-modes').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b || b.classList.contains('sound')) return;
+    var id = b.id;
+    if (id === 'mdPlay'){ mdPlay(); return; }
+    stop();
+    if (id === 'mdView-key' || id === 'mdView-root') md.view = id.slice(7);
+    else if (id.indexOf('md-mode-') === 0) md.mode = +id.slice(8);
+    else if (id.indexOf('md-pat-') === 0) md.pat = +id.slice(7);
+    else if (id.indexOf('md-lab-') === 0) md.lab = id.slice(7);
+    else return;
+    saveMd(); paintModes();
+    if (byId(id)) byId(id).focus();
+  });
+
   /* ---------- tabs ---------- */
-  var TABS = ['circle', 'voicings', 'tuner'];
+  var TABS = ['circle', 'voicings', 'modes', 'tuner'];
   function showTab(name, fromHash){
     if (TABS.indexOf(name) < 0) name = 'circle';
     TABS.forEach(function(t){
@@ -1235,6 +1461,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     if (!fromHash && !standalone){ try { if (location.hash.slice(1) !== name) location.replace('#'+name); } catch(e){} }
     if (name === 'tuner') autoStart();
     if (name === 'voicings') paintVoicings();
+    if (name === 'modes') paintModes();
   }
   document.querySelector('.tabs').addEventListener('click', function(e){
     var b = e.target.closest('[role="tab"]');
@@ -1293,6 +1520,13 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   buildWheel();
   if (load('cof-sound') === '0') soundOn = false;
   moreProgs = load('cof-more') === '1';
+  var mdSaved = (load('cof-md') || '').split(':');
+  if (mdSaved.length === 4){
+    md.view = mdSaved[0] === 'root' ? 'root' : 'key';
+    md.mode = Math.max(0, Math.min(MODES.length - 1, parseInt(mdSaved[1], 10) || 0));
+    md.pat = Math.max(0, Math.min(7, parseInt(mdSaved[2], 10) || 0));
+    md.lab = mdSaved[3] === 'deg' ? 'deg' : 'note';
+  }
   var vxSaved = (load('cof-vx') || '').split(':');
   if (vxSaved.length === 3){ vx.prog = Math.max(0, Math.min(PROGS.major.length - 1, parseInt(vxSaved[0], 10) || 0)); vx.pos = Math.max(0, Math.min(2, parseInt(vxSaved[1], 10) || 0)); vx.mode = Math.max(0, Math.min(2, parseInt(vxSaved[2], 10) || 0)); }
   paintSound();
