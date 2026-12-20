@@ -1,5 +1,5 @@
 // Offline support: serve saved copies first, refresh them in the background.
-const CACHE = 'fifths-v4';
+const CACHE = 'fifths-v5';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
