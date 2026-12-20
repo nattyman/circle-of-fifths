@@ -192,6 +192,13 @@ h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.75rem,4.2vw
 .chord .times{font-size:.72rem;color:var(--ink-2);min-height:1.2em;line-height:1.2}
 .dg-dot.held{fill:var(--key-strong)}
 .dg-open.held{stroke:var(--key-strong);stroke-width:2.2}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;display:inline-flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;text-align:left}
+.chip.sub{border-radius:12px}
+.chip strong{font-family:var(--font-display);font-weight:700;font-size:1rem}
+.chip span{font-size:.8rem;color:var(--ink-2)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip[aria-pressed="true"] span{color:var(--bg);opacity:.8}
 .linkish{font:inherit;color:var(--ink);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 
 /* tuner */
@@ -271,7 +278,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     <header class="top">
       <div>
         <h1>Voicings</h1>
-        <p class="lede">Pick a progression and a part of the neck. Each chord gets the shape closest to the one before it, so your hand stays in one place.</p>
+        <p class="lede">Pick a progression and a part of the neck. Each chord gets the shape closest to the one before it, so your hand stays in one place. Dress the chords up as sevenths or colour chords, or swap one for a substitute.</p>
       </div>
     </header>
     <div class="vx">
@@ -293,6 +300,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
           <div class="seg" role="group" aria-labelledby="vxTypeLabel">
             <button type="button" id="vxTri" aria-pressed="true">Triads</button>
             <button type="button" id="vxSev" aria-pressed="false">Sevenths</button>
+            <button type="button" id="vxCol" aria-pressed="false">Colour</button>
           </div>
         </div>
         <button class="tn-start" id="vxPlay" type="button">Play progression</button>
@@ -301,7 +309,18 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <section class="block">
         <h3>Shapes in playing order</h3>
         <div class="vx-row" id="vxRow"></div>
-        <p class="note-line">Green dots are notes you keep holding from the chord before. Tap a chord to hear it and see its other shapes.</p>
+        <p class="note-line">Green dots are notes you keep holding from the chord before. Tap a chord to hear it, change its colour, swap in a substitute or pick another shape.</p>
+      </section>
+      <section class="block" id="vxEditBlock" hidden>
+        <h3>Change this chord</h3>
+        <div class="field">
+          <span id="vxTypesLabel">Colour</span>
+          <div class="chips" id="vxTypes" role="group" aria-labelledby="vxTypesLabel"></div>
+        </div>
+        <div class="field" id="vxSubField">
+          <span id="vxSubsLabel">Or try a different chord in its place</span>
+          <div class="chips" id="vxSubs" role="group" aria-labelledby="vxSubsLabel"></div>
+        </div>
       </section>
       <section class="block" id="vxAltBlock" hidden>
         <h3 id="vxAltTitle">All shapes</h3>
@@ -372,7 +391,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       ['I IV V','Three-chord rock and blues'],['I V vi IV','Four-chord pop'],['I vi IV V','Fifties doo-wop'],['ii V I','Jazz turnaround'],
       ['vi IV I V','Pop, starting on the minor'],['IV I V vi','Pop, starting on the four'],['I IV vi V','Pop variation'],['I IV I V','Folk and country'],
       ['I IV V IV','Garage rock loop'],['I iii IV V','Sixties pop climb'],['I vi ii V','Turnaround'],['iii vi ii V I','Circle walk, a fifth down each time'],
-      ['IV V iii vi','Royal road'],['I V vi iii IV I IV V','Canon'],['I I I I IV IV I I V IV I V','Twelve-bar blues',{I:'7',IV:'7'}],
+      ['IV V iii vi','Royal road'],['I V vi iii IV I IV V','Canon'],['I I I I IV IV I I V IV I V','Twelve-bar blues',{I:'7',IV:'7',V:'7'}],
       ['I bVII IV','Mixolydian rock'],['I bVI bVII','Borrowed-chord climb'],['I IV iv I','Minor four'],['I III IV iv','Chromatic drama'],['I bIII IV','Blues-rock',{I:'7',bIII:'7',IV:'7'}]
     ],
     minor:[
@@ -596,7 +615,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       return;
     }
     if (b.classList.contains('to-vx')){
-      vx.prog = +b.getAttribute('data-i'); vx.pins = {}; vx.sel = -1;
+      vx.prog = +b.getAttribute('data-i'); vx.pins = {}; vx.edits = {}; vx.sel = -1;
       saveVx();
       showTab('voicings');
       window.scrollTo(0, 0);
@@ -920,8 +939,10 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
   /* ---------- voicings ---------- */
   /* VX-ENGINE-START: pure functions with no page access, so they can be tested on their own */
-  var VX_TONES = {M:[0,4,7], m:[0,3,7], d:[0,3,6], M7:[0,4,7,11], '7':[0,4,7,10], m7:[0,3,7,10], h7:[0,3,6,10]};
-  var VX_SUFFIX = {M:'', m:'m', d:'°', M7:'maj7', '7':'7', m7:'m7', h7:'m7♭5'};
+  var VX_TONES = {M:[0,4,7], m:[0,3,7], d:[0,3,6], M7:[0,4,7,11], '7':[0,4,7,10], m7:[0,3,7,10], h7:[0,3,6,10],
+    sus2:[0,2,7], sus4:[0,5,7], '7sus4':[0,5,7,10], add9:[0,4,7,2], '6':[0,4,7,9], m6:[0,3,7,9], m9:[0,3,7,10,2], M9:[0,4,7,11,2], '9':[0,4,7,10,2]};
+  var VX_SUFFIX = {M:'', m:'m', d:'°', M7:'maj7', '7':'7', m7:'m7', h7:'m7♭5',
+    sus2:'sus2', sus4:'sus4', '7sus4':'7sus4', add9:'add9', '6':'6', m6:'m6', m9:'m9', M9:'maj9', '9':'9'};
   // Each shape is written at its lowest spot on the neck, with the pitch class of its root (C = 0).
   // Sliding it up the neck gives every other root. 'open' shapes only exist with open strings; 'move' shapes are only used away from the nut.
   var VX_SHAPES = {
@@ -931,7 +952,16 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     M7:[['021100',4],['x02120',9],['xx0222',2],['x32000',0],['320002',7,'open'],['0x110x',4,'move'],['xx3210',5]],
     '7':[['020100',4],['x02020',9],['xx0212',2],['x3231x',0],['320001',7,'open'],['x21202',11,'open']],
     m7:[['020000',4],['x02010',9],['xx0211',2],['x3131x',0]],
-    h7:[['x0101x',9],['1x110x',5],['xx0111',2]]
+    h7:[['x0101x',9],['1x110x',5],['xx0111',2]],
+    sus2:[['x02200',9],['xx0230',2],['x3001x',0],['300233',7,'open']],
+    sus4:[['022200',4],['x02230',9],['xx0233',2],['x33011',0,'open'],['3x0013',7,'open']],
+    '7sus4':[['020200',4],['x02030',9],['xx0213',2],['3x0011',7,'open']],
+    add9:[['xx3213',5],['xx0203',7,'move'],['x32030',0,'open'],['320203',7,'open'],['x02420',9,'open'],['024100',4,'open'],['xx2102',4,'open'],['xx0252',2,'open']],
+    '6':[['x02222',9],['xx0202',2],['x3221x',0],['1x021x',5],['022120',4,'open'],['320000',7,'open']],
+    m6:[['1x011x',5],['xx0201',2],['x3121x',0],['022020',4,'open'],['x02212',9,'open']],
+    m9:[['020002',4],['x2022x',11],['x02413',9,'open']],
+    M9:[['x3243x',0],['xx1031',3],['0x11x2',4,'move'],['0x1102',4,'open']],
+    '9':[['020102',4],['x3233x',0],['x02423',9,'open'],['3x0201',7,'open']]
   };
   var VX_SPOT = [1.5, 6, 10];   // where the hand sits: open position, around the 5th fret, around the 9th
   // every playable shape for a chord, lowest on the neck first
@@ -1007,24 +1037,77 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     if (c.q === 'd') return 'h7';
     return (key.mode === 'minor' ? /^(V|IV)$/ : /^III$/).test(token) ? '7' : 'M7';   // borrowed major chords that act as dominants
   }
-  function vxNum(num, type){
-    return type === 'M7' ? num+'maj7' : type === '7' || type === 'm7' ? num+'7' : type === 'h7' ? num.replace('°', '')+'ø7' : num;
+  // colour chords by each chord's job in the key; every one stays inside the key's own notes
+  var COL = {major:['add9','m9','m7','add9','7sus4','m9','h7'], minor:['m9','h7','add9','m6','m7','M9','9']};
+  function colType(token, c, over){
+    if (over[token]) return '9';                                   // the blues progressions: ninths instead of sevenths
+    if (!c.out) return COL[key.mode][ROMAN[token.replace(/[^ivIV]/g, '').toLowerCase()]];
+    if (c.q === 'd') return 'h7';
+    if (c.q === 'm') return key.mode === 'major' && token === 'iv' ? 'm6' : 'm7';
+    if (key.mode === 'minor') return token === 'V' ? '7' : token === 'IV' ? '9' : token === 'bII' ? 'M7' : 'add9';
+    return token === 'III' ? '7' : 'add9';
   }
-  var vx = {prog:1, pos:0, sev:false, pins:{}, sel:-1, steps:[], pick:{}, cands:{}};
-  function saveVx(){ store('cof-vx', vx.prog+':'+vx.pos+':'+(vx.sev ? 1 : 0)); }
+  function vxNum(num, type){
+    var plain = num.replace('°', '');
+    if (/sus/.test(type)) return plain.toUpperCase() + type;      // sus chords have no third, so no major/minor case
+    return ({M7:num+'maj7', '7':num+'7', m7:num+'7', h7:plain+'ø7', add9:num+'add9', '6':num+'6', m6:num+'6', m9:num+'9', M9:num+'maj9', '9':num+'9'})[type] || num;
+  }
+  // the chord types offered for one chord. For a chord that belongs to the key, only types whose notes all stay in the key.
+  var TYPE_SETS = {M:['M','M7','7','add9','6','sus2','sus4','M9','9','7sus4'], m:['m','m7','m9','m6','sus2','sus4','7sus4'], d:['d','h7']};
+  // A borrowed chord has no key to stay inside, so it gets the usual colours for its kind (sev: its natural seventh).
+  function typeOptions(c, sev, extra){
+    var inKey = {}, list;
+    key.scale.forEach(function(n){ inKey[n.pc] = 1; });
+    if (!c.out) list = TYPE_SETS[c.q].filter(function(t){ return VX_TONES[t].every(function(iv){ return inKey[(c.pc + iv) % 12]; }); });
+    else list = c.q === 'd' ? ['d','h7'] : c.q === 'm' ? ['m','m7','m6','m9','sus2','sus4']
+      : sev === '7' ? ['M','7','9','7sus4','add9','6','sus2','sus4'] : ['M','M7','M9','add9','6','sus2','sus4'];
+    extra.forEach(function(t){ if (list.indexOf(t) < 0) list.push(t); });
+    return list;
+  }
+  // chords that can stand in for each chord of the key: [chord, why, a type it needs]
+  var SUBS = {
+    major:[
+      [['vi','Relative minor, shares two notes'],['iii','Shares two notes, lighter']],
+      [['IV','Same job, brighter']],
+      [['I','Shares two notes'],['V','Shares two notes']],
+      [['ii','Same job, softer'],['iv','Minor four, borrowed from the minor key']],
+      [['vii°','The V7 without its root'],['bII','Tritone substitute','7'],['bVII','Backdoor dominant, borrowed from the minor key','7']],
+      [['I','Relative major'],['IV','Shares two notes']],
+      [['V','Same pull, stronger','7']]
+    ],
+    minor:[
+      [['III','Relative major'],['VI','Shares two notes']],
+      [['iv','Same job, steadier']],
+      [['i','Relative minor'],['v','Shares two notes']],
+      [['ii°','Same job, darker'],['VI','Shares two notes'],['IV','Major four, the Dorian sound']],
+      [['V','Major five, pulls harder to the i','7'],['VII','Shares two notes'],['bII','Tritone substitute for the major five','7']],
+      [['iv','Shares two notes'],['i','Shares two notes']],
+      [['v','Shares two notes'],['ii°','Shares two notes']]
+    ]
+  };
+  // mode: 0 triads, 1 sevenths, 2 colour. edits: changes to single steps, {step: {token, type, forced}}
+  var vx = {prog:1, pos:0, mode:0, pins:{}, edits:{}, sel:-1, steps:[], pick:{}, cands:{}, types:[], subs:[]};
+  function saveVx(){ store('cof-vx', vx.prog+':'+vx.pos+':'+vx.mode); }
+  function vxType(t, c, over){ return vx.mode === 0 ? c.q : vx.mode === 1 ? (over[t] || sevType(t, c)) : colType(t, c, over); }
   function vxSteps(){
     var pr = PROGS[key.mode][vx.prog], over = pr[2] || {}, steps = [];
     pr[0].split(' ').forEach(function(t){
       var last = steps[steps.length-1];
-      if (last && last.id === t){ last.times++; return; }
-      var c = chordFor(t), type = vx.sev ? (over[t] || sevType(t, c)) : c.q;
-      steps.push({id:t, pc:c.pc, type:type, name:c.root + VX_SUFFIX[type], num:vxNum(c.num, type), times:1});
+      if (last && last.base === t) last.times++; else steps.push({base:t, times:1});
+    });
+    steps.forEach(function(st, i){
+      var e = vx.edits[i] || {}, t = e.token || st.base, c = chordFor(t), type = e.type || vxType(t, c, e.token ? {} : over);
+      st.token = t; st.chord = c; st.pc = c.pc; st.type = type; st.swapped = !!e.token;
+      st.id = t + ':' + type;                                      // one shape per chord and type
+      st.name = c.root + VX_SUFFIX[type]; st.num = vxNum(c.num, type);
     });
     return steps;
   }
   function vxWhere(v){ return v.open ? 'Open position' : 'Fret ' + v.lo; }
   function sayChord(name){
-    return say(name.replace('m7♭5', ' minor seven flat five').replace('maj7', ' major seven').replace(/m7$/, ' minor seven').replace(/7$/, ' seven').replace('°', ' diminished').replace(/m$/, ' minor'));
+    return say(name.replace('m7♭5', ' minor seven flat five').replace('7sus4', ' seven sus four').replace('sus4', ' sus four').replace('sus2', ' sus two')
+      .replace('add9', ' add nine').replace('maj9', ' major nine').replace('maj7', ' major seven').replace(/m9$/, ' minor nine').replace(/m7$/, ' minor seven').replace(/m6$/, ' minor six')
+      .replace(/9$/, ' nine').replace(/7$/, ' seven').replace(/6$/, ' six').replace('°', ' diminished').replace(/m$/, ' minor'));
   }
   function paintVoicings(){
     var list = PROGS[key.mode], h = '';
@@ -1035,8 +1118,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     byId('vxProg').innerHTML = h;
     byId('vxKey').textContent = key.tonic + ' ' + key.mode;
     [0,1,2].forEach(function(p){ byId('vxPos-'+p).setAttribute('aria-pressed', p === vx.pos ? 'true' : 'false'); });
-    byId('vxTri').setAttribute('aria-pressed', vx.sev ? 'false' : 'true');
-    byId('vxSev').setAttribute('aria-pressed', vx.sev ? 'true' : 'false');
+    ['vxTri','vxSev','vxCol'].forEach(function(id, m){ byId(id).setAttribute('aria-pressed', m === vx.mode ? 'true' : 'false'); });
     vx.steps = vxSteps();
     var solved = vxSolve(vx.steps, vx.pos, vx.pins);
     vx.pick = solved.pick; vx.cands = solved.cands;
@@ -1045,7 +1127,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       // the progression loops, so the first chord's "previous" is the last one
       var v = vx.pick[st.id], before = vx.steps[(i || vx.steps.length) - 1], prev = before.id !== st.id ? vx.pick[before.id] : null;
       var held = prev ? v.f.map(function(x, s){ return x !== null && x === prev.f[s]; }) : null;
-      var tag = [st.times > 1 ? '×'+st.times : '', vx.pins[st.id] ? 'your pick' : ''].filter(Boolean).join(' · ');
+      var tag = [st.times > 1 ? '×'+st.times : '', st.swapped ? 'swapped' : '', vx.pins[st.id] ? 'your pick' : ''].filter(Boolean).join(' · ');
       h += '<button class="chord'+(i === vx.sel ? ' sel' : '')+'" id="vx-step-'+i+'" type="button" data-i="'+i+'" aria-pressed="'+(i === vx.sel)+'" aria-label="'+sayChord(st.name)+', '+vxWhere(v)+'">'
         + '<span class="num">'+st.num+'</span><span class="name">'+st.name+'</span>'+diagram(v.f, held)
         + '<span class="times">'+tag+'</span></button>';
@@ -1053,7 +1135,27 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     byId('vxRow').innerHTML = h;
     var st = vx.steps[vx.sel];
     byId('vxAltBlock').hidden = !st;
+    byId('vxEditBlock').hidden = !st;
     if (!st) return;
+    // colours: other chord types on the same root
+    var pr = PROGS[key.mode][vx.prog], over = st.swapped ? {} : (pr[2] || {}), c = st.chord;
+    var sevDef = over[st.token] || sevType(st.token, c);
+    vx.types = typeOptions(c, sevDef, [c.q, sevDef, colType(st.token, c, over), st.type]);
+    h = '';
+    vx.types.forEach(function(t, i){
+      h += '<button class="chip" id="vx-type-'+i+'" type="button" data-i="'+i+'" aria-pressed="'+(t === st.type)+'" aria-label="'+sayChord(c.root + VX_SUFFIX[t])+'"><strong>'+c.root+VX_SUFFIX[t]+'</strong></button>';
+    });
+    byId('vxTypes').innerHTML = h;
+    // substitutes: a different chord doing a similar job, worked out from the progression's original chord
+    var orig = chordFor(st.base), e = vx.edits[vx.sel] || {};
+    vx.subs = orig.out ? [] : SUBS[key.mode][ROMAN[st.base.replace(/[^ivIV]/g, '').toLowerCase()]];
+    h = st.swapped ? '<button class="chip sub" id="vx-sub-back" type="button" aria-label="Back to '+sayChord(orig.name)+'"><strong>'+orig.name+'</strong><span>Back to the original chord</span></button>' : '';
+    vx.subs.forEach(function(s, i){
+      var sc = chordFor(s[0]), name = sc.root + VX_SUFFIX[s[2] || vxType(s[0], sc, {})];
+      h += '<button class="chip sub" id="vx-sub-'+i+'" type="button" data-i="'+i+'" aria-pressed="'+(e.token === s[0])+'" aria-label="'+sayChord(name)+', '+s[1]+'"><strong>'+name+'</strong><span>'+s[1]+'</span></button>';
+    });
+    byId('vxSubs').innerHTML = h;
+    byId('vxSubField').hidden = !h;
     h = '';
     byId('vxAltTitle').textContent = 'All shapes for ' + st.name;
     vx.cands[st.id].forEach(function(v, i){
@@ -1063,12 +1165,14 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     byId('vxAlts').innerHTML = h;
     byId('vxReset').hidden = !vx.pins[st.id];
   }
-  function vxStrum(f, id){
+  // strum one shape; keep keyboard focus on the control that was used and flash the card that sounded
+  function vxStrum(f, id, flash){
     var el = byId(id);
     if (el) el.focus();
     if (!soundOn) return;
-    playSeq(1, function(k, sr){ return strumSamples(f, sr); }, function(step){ var e = byId(id); if (e) e.classList.toggle('playing', step === 0); }, 0, 900);
+    playSeq(1, function(k, sr){ return strumSamples(f, sr); }, function(step){ var e = byId(flash || id); if (e) e.classList.toggle('playing', step === 0); }, 0, 900);
   }
+  function vxStrumStep(focusId){ vxStrum(vx.pick[vx.steps[vx.sel].id].f, focusId, 'vx-step-'+vx.sel); }
   function vxPlay(){
     if (cur && cur.tag === 'vx'){ stop(); return; }
     if (!soundOn) return;
@@ -1087,14 +1191,31 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     if (b.id === 'vxPlay'){ vxPlay(); return; }
     stop();
     if (b.id.indexOf('vxPos-') === 0){ vx.pos = +b.id.slice(6); vx.pins = {}; saveVx(); paintVoicings(); }
-    else if (b.id === 'vxTri' || b.id === 'vxSev'){ vx.sev = b.id === 'vxSev'; vx.pins = {}; saveVx(); paintVoicings(); }
+    else if (b.id === 'vxTri' || b.id === 'vxSev' || b.id === 'vxCol'){
+      vx.mode = b.id === 'vxTri' ? 0 : b.id === 'vxSev' ? 1 : 2;
+      vx.pins = {};
+      // a swapped chord stays swapped; a hand-picked colour gives way to the new setting
+      Object.keys(vx.edits).forEach(function(k){ var ed = vx.edits[k]; if (!ed.forced) delete ed.type; if (!ed.token && !ed.type) delete vx.edits[k]; });
+      saveVx(); paintVoicings();
+    }
+    else if (b.id.indexOf('vx-type-') === 0 && st){
+      var ed = vx.edits[vx.sel] || (vx.edits[vx.sel] = {});
+      ed.type = vx.types[i]; ed.forced = false;
+      paintVoicings(); vxStrumStep(b.id);
+    }
+    else if (b.id === 'vx-sub-back' && st){ delete vx.edits[vx.sel]; paintVoicings(); vxStrumStep('vx-step-'+vx.sel); }
+    else if (b.id.indexOf('vx-sub-') === 0 && st){
+      var sub = vx.subs[i];
+      vx.edits[vx.sel] = sub[2] ? {token:sub[0], type:sub[2], forced:true} : {token:sub[0]};
+      paintVoicings(); vxStrumStep(b.id);
+    }
     else if (b.id === 'vxReset' && st){ delete vx.pins[st.id]; paintVoicings(); byId('vx-step-'+vx.sel).focus(); }
     else if (b.id.indexOf('vx-step-') === 0){ vx.sel = i; paintVoicings(); vxStrum(vx.pick[vx.steps[i].id].f, b.id); }
     else if (b.id.indexOf('vx-alt-') === 0 && st){ vx.pins[st.id] = vx.cands[st.id][i].id; paintVoicings(); vxStrum(vx.cands[st.id][i].f, b.id); }
   });
   byId('vxProg').addEventListener('change', function(){
     stop();
-    vx.prog = +this.value; vx.pins = {}; vx.sel = -1;
+    vx.prog = +this.value; vx.pins = {}; vx.edits = {}; vx.sel = -1;
     saveVx(); paintVoicings();
   });
 
@@ -1140,7 +1261,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     stop();
     state = {p:p, mode:mode};
     key = buildKey(p, mode);
-    vx.pins = {}; vx.sel = -1;   // shapes chosen by hand belong to the old key
+    vx.pins = {}; vx.edits = {}; vx.sel = -1;   // shapes and chord changes made by hand belong to the old key
     var delta = ((-p*30 - rot) % 360 + 540) % 360 - 180;
     rot += delta;
     wheel.style.setProperty('--rot', rot+'deg');
@@ -1173,7 +1294,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   if (load('cof-sound') === '0') soundOn = false;
   moreProgs = load('cof-more') === '1';
   var vxSaved = (load('cof-vx') || '').split(':');
-  if (vxSaved.length === 3){ vx.prog = Math.max(0, Math.min(PROGS.major.length - 1, parseInt(vxSaved[0], 10) || 0)); vx.pos = Math.max(0, Math.min(2, parseInt(vxSaved[1], 10) || 0)); vx.sev = vxSaved[2] === '1'; }
+  if (vxSaved.length === 3){ vx.prog = Math.max(0, Math.min(PROGS.major.length - 1, parseInt(vxSaved[0], 10) || 0)); vx.pos = Math.max(0, Math.min(2, parseInt(vxSaved[1], 10) || 0)); vx.mode = Math.max(0, Math.min(2, parseInt(vxSaved[2], 10) || 0)); }
   paintSound();
   var saved = (load('cof-key') || '').split(':'), sp = parseInt(saved[0], 10);
   if (sp >= 0 && sp < 12 && (saved[1]==='major' || saved[1]==='minor')) select(sp, saved[1], false);

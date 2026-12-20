@@ -4,7 +4,7 @@ An interactive circle of fifths for guitar. Major keys sit on the outer ring and
 
 For the chosen root the page shows the key signature, the scale, a chord diagram for each of the seven chords in the key, twenty progressions you can play back, and the scale across the first twelve frets.
 
-The Voicings tab takes any of those progressions and shows a chord shape for each step in one part of the neck (open position, around the 5th fret or around the 9th), as triads or seventh chords. Each chord gets the shape closest to the one before it, notes held over from the previous chord are marked, and tapping a chord lists all its shapes so you can swap one in. The shapes are generated from a small table of movable templates in `index.html`.
+The Voicings tab takes any of those progressions and shows a chord shape for each step in one part of the neck (open position, around the 5th fret or around the 9th), as triads, seventh chords or colour chords (sus, add9, sixths, ninths). Tapping a chord also offers other colours for it, limited to notes from the key, and chord substitutions with the reason for each. Each chord gets the shape closest to the one before it, notes held over from the previous chord are marked, and tapping a chord lists all its shapes so you can swap one in. The shapes are generated from a small table of movable templates in `index.html`.
 
 The Tuner tab is a guitar tuner for standard tuning (E A D G B E). It listens through the microphone, works out which string you plucked and shows how many cents flat or sharp it is. It also plays a reference note for each string, for tuning by ear. The microphone needs HTTPS (or `localhost`) and the browser's permission; nothing is recorded or sent anywhere.
 
