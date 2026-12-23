@@ -6,7 +6,11 @@ For the chosen root the page shows the key signature, the scale, a chord diagram
 
 The Voicings tab takes any of those progressions and shows a chord shape for each step in one part of the neck (open position, around the 5th fret or around the 9th), as triads, seventh chords or colour chords (sus, add9, sixths, ninths). Tapping a chord also offers other colours for it, limited to notes from the key, and chord substitutions with the reason for each. Each chord gets the shape closest to the one before it, notes held over from the previous chord are marked, and tapping a chord lists all its shapes so you can swap one in. The shapes are generated from a small table of movable templates in `index.html`.
 
+You can also build your own progressions on the Voicings tab: name one, tap chords from the key (or common ones from outside it) in playing order, and save. A progression is stored by chord number, so it follows you to any key of the same kind, major or minor. Your progressions are kept in the browser's local storage on that device only; they are not synced anywhere, and clearing site data removes them.
+
 The Modes tab covers the seven modes plus the major and minor pentatonic scales, either as the modes of the chosen key or all on the same root. For each it shows the formula, home chord and character note, the notes across the whole neck, and fingering patterns (the five pentatonic boxes, or three notes per string for the modes), with playback.
+
+The CAGED tab shows the five places the chosen chord can be played, using the open C, A, G, E and D shapes moved up the neck (and their minor versions in a minor key). Each shape can be seen close up with its arpeggio, pentatonic or full scale around it, or all five together on the whole neck.
 
 The Tuner tab is a guitar tuner for standard tuning (E A D G B E). It listens through the microphone, works out which string you plucked and shows how many cents flat or sharp it is. It also plays a reference note for each string, for tuning by ear. The microphone needs HTTPS (or `localhost`) and the browser's permission; nothing is recorded or sent anywhere.
 

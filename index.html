@@ -102,7 +102,7 @@ h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.75rem,4.2vw
 
 /* key sheet */
 .sheet{display:flex;flex-direction:column;gap:30px;min-width:0}
-.eyebrow,.sheet h3,.tuner h3,.vx h3{font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0}
+.eyebrow,.sheet h3,.tuner h3,.vx h3,.md h3{font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0}
 .keyhead h2{font-family:var(--font-display);font-weight:800;font-size:clamp(2.4rem,7vw,3.6rem);line-height:1;letter-spacing:-.025em;margin:4px 0 14px}
 .keyhead h2 em{font-style:normal;color:var(--accent)}
 .facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 32px}
@@ -186,7 +186,25 @@ h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.75rem,4.2vw
 .nk-open.c{fill:var(--surf);stroke:none}
 .nk-t.c{fill:var(--pearl-ink)}
 .seg.tight button{padding:7px 11px}
-@media (max-width:430px){.tabs button{padding:8px 11px;font-size:.88rem}}
+.tabs{max-width:100%;overflow-x:auto}
+@media (max-width:430px){.tabs button{padding:8px 8px;font-size:.82rem}}
+
+/* the player's own progressions */
+.vx-actions{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.vx.editing > .field,.vx.editing > .vx-switches,.vx.editing > .block:not(#vxEd){display:none}
+.vx input[type="text"]{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;max-width:520px}
+.more:disabled,.tn-start:disabled{opacity:.5;cursor:default}
+
+/* CAGED */
+.cg-chord{font-family:var(--font-display);font-weight:700;font-size:1.3rem;line-height:1.3}
+.nk-dot.g{fill:var(--rosewood);stroke:var(--pearl);stroke-width:1.5}
+.nk-dot.g.r{fill:var(--rosewood);stroke:var(--accent);stroke-width:2.2}
+.nk-open.g{stroke-dasharray:3 2.5}
+.nk-open.g.r{fill:var(--surface);stroke:var(--accent);stroke-width:2;stroke-dasharray:none}
+.nk-t.g{fill:var(--pearl)}
+.nk-t.o.g{fill:var(--ink)}
+.nk-span{fill:var(--key)}
+.nk-span-t{font-family:var(--font-body);font-weight:700;font-size:10.5px;text-anchor:middle;dominant-baseline:central;fill:var(--key-ink)}
 
 /* voicings */
 .prog-row{display:flex;gap:6px;min-width:0}
@@ -256,6 +274,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     <button role="tab" type="button" id="tab-circle" aria-controls="view-circle" aria-selected="true" aria-label="Circle of fifths"><span class="long">Circle of fifths</span><span class="short">Circle</span></button>
     <button role="tab" type="button" id="tab-voicings" aria-controls="view-voicings" aria-selected="false" tabindex="-1">Voicings</button>
     <button role="tab" type="button" id="tab-modes" aria-controls="view-modes" aria-selected="false" tabindex="-1">Modes</button>
+    <button role="tab" type="button" id="tab-caged" aria-controls="view-caged" aria-selected="false" tabindex="-1">CAGED</button>
     <button role="tab" type="button" id="tab-tuner" aria-controls="view-tuner" aria-selected="false" tabindex="-1">Tuner</button>
   </div>
 
@@ -300,7 +319,41 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <div class="field">
         <label for="vxProg">Progression in <strong id="vxKey">C major</strong> (change the key on the circle)</label>
         <select id="vxProg"></select>
+        <div class="vx-actions">
+          <button class="more" id="vxDraft" type="button" hidden>Continue your draft</button>
+          <button class="more" id="vxNew" type="button">New progression</button>
+          <button class="more" id="vxEditBtn" type="button" hidden>Edit</button>
+          <button class="more" id="vxDel" type="button" hidden>Delete</button>
+          <span class="note-line" id="vxDelAsk" hidden>Delete this progression? <button class="linkish" id="vxDelYes" type="button">Yes, delete it</button> · <button class="linkish" id="vxDelNo" type="button">Keep it</button></span>
+        </div>
+        <p class="note-line" id="vxNote" role="status" hidden></p>
       </div>
+      <section class="block" id="vxEd" hidden>
+        <h3 id="vxEdTitle" tabindex="-1">New progression</h3>
+        <div class="field">
+          <label for="vxEdName">Name</label>
+          <input id="vxEdName" type="text" maxlength="40" autocomplete="off" placeholder="Verse, chorus or a song title">
+        </div>
+        <div class="field">
+          <span id="vxEdSeqLabel">Your progression, in playing order (tap a chord to take it out)</span>
+          <div class="chips" id="vxEdSeq" role="group" aria-labelledby="vxEdSeqLabel"></div>
+        </div>
+        <div class="field">
+          <span id="vxEdPalLabel">Add chords from <strong id="vxEdKey">C major</strong></span>
+          <div class="chips" id="vxEdPal" role="group" aria-labelledby="vxEdPalLabel"></div>
+        </div>
+        <div class="field">
+          <span id="vxEdOutLabel">Or chords from outside the key</span>
+          <div class="chips" id="vxEdOut" role="group" aria-labelledby="vxEdOutLabel"></div>
+        </div>
+        <p class="note-line">A progression is stored by chord number, not chord name, so it moves with you to whatever key you pick on the circle. One built in a major key shows up for major keys, and likewise for minor. It is kept on this device only.</p>
+        <div class="vx-actions">
+          <button class="tn-start" id="vxEdSave" type="button">Save</button>
+          <button class="more" id="vxEdCancel" type="button">Cancel</button>
+          <span class="note-line" id="vxEdAsk" hidden>Throw away your changes? <button class="linkish" id="vxEdDrop" type="button">Yes, throw them away</button> · <button class="linkish" id="vxEdKeep" type="button">Keep editing</button></span>
+          <span class="note-line" id="vxEdMsg"></span>
+        </div>
+      </section>
       <div class="vx-switches">
         <div class="field">
           <span id="vxPosLabel">Where on the neck</span>
@@ -365,6 +418,30 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       </div>
       <div class="chips" id="mdList" role="group" aria-label="Mode or scale"></div>
       <div class="sheet" id="mdDetail"></div>
+    </div>
+  </section>
+
+  <section id="view-caged" role="tabpanel" aria-labelledby="tab-caged" hidden>
+    <header class="top">
+      <div>
+        <h1>CAGED</h1>
+        <p class="lede">Five open chord shapes, C, A, G, E and D, cover the whole neck. Slide any of them up and it becomes a different chord, so every chord can be played in five places.</p>
+      </div>
+    </header>
+    <div class="md">
+      <div class="vx-switches">
+        <div class="field">
+          <span>Chord (change it on the circle)</span>
+          <strong class="cg-chord" id="cgChord">C major</strong>
+        </div>
+        <button class="sound" id="sound4" type="button" aria-pressed="true"><span class="led"></span><span class="sound-label">Sound on</span></button>
+      </div>
+      <section class="block">
+        <h3>The five shapes, going up the neck</h3>
+        <div class="vx-row" id="cgRow"></div>
+        <p class="note-line">Tap a shape to see it close up and hear it. <button class="linkish" id="cgAll" type="button" hidden>Show all five on the whole neck</button></p>
+      </section>
+      <div class="sheet" id="cgDetail"></div>
     </div>
   </section>
 
@@ -457,7 +534,12 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     }
     return {name: chordName(root, q), root:root, pc:pc, q:q, num: (m[1]==='b' ? '♭' : m[1]==='#' ? '♯' : '') + m[2] + m[3], shape: SHAPES[q][pc], out:true};
   }
-  function progChords(i){ return PROGS[key.mode][i][0].split(' ').map(chordFor); }
+  // the player's own progressions sit after the built-in ones: [chords, name], kept separately for major and minor keys
+  var custom = {major:[], minor:[]};
+  var TOKEN = /^[b#]?(i|ii|iii|iv|v|vi|vii|I|II|III|IV|V|VI|VII)°?$/;
+  function progs(){ return PROGS[key.mode].concat(custom[key.mode]); }
+  function progChords(i){ return progs()[i][0].split(' ').map(chordFor); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(ch){ return '&#' + ch.charCodeAt(0) + ';'; }); }
   var wheel = document.getElementById('wheel'), spin = document.getElementById('spin'), sheet = document.getElementById('sheet');
   var wedges = [];
 
@@ -654,6 +736,8 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     }
     if (b.classList.contains('to-vx')){
       vx.prog = +b.getAttribute('data-i'); vx.pins = {}; vx.edits = {}; vx.sel = -1;
+      vx.open = false; vx.edAsk = false;   // a half-built progression is kept, behind a Continue button
+      if (draft() && !draft().name && !draft().tokens.length){ vx.drafts[key.mode] = null; saveDraft(); }
       saveVx();
       showTab('voicings');
       window.scrollTo(0, 0);
@@ -1075,7 +1159,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     if (!c.out) return SEV[key.mode][ROMAN[token.replace(/[^ivIV]/g, '').toLowerCase()]];
     if (c.q === 'm') return 'm7';
     if (c.q === 'd') return 'h7';
-    return (key.mode === 'minor' ? /^(V|IV)$/ : /^III$/).test(token) ? '7' : 'M7';   // borrowed major chords that act as dominants
+    return (key.mode === 'minor' ? /^(V|IV)$/ : /^(II|III|VI)$/).test(token) ? '7' : 'M7';   // borrowed major chords that act as dominants
   }
   // colour chords by each chord's job in the key; every one stays inside the key's own notes
   var COL = {major:['add9','m9','m7','add9','7sus4','m9','h7'], minor:['m9','h7','add9','m6','m7','M9','9']};
@@ -1085,7 +1169,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     if (c.q === 'd') return 'h7';
     if (c.q === 'm') return key.mode === 'major' && token === 'iv' ? 'm6' : 'm7';
     if (key.mode === 'minor') return token === 'V' ? '7' : token === 'IV' ? '9' : token === 'bII' ? 'M7' : 'add9';
-    return token === 'III' ? '7' : 'add9';
+    return /^(II|III|VI)$/.test(token) ? '7' : 'add9';
   }
   function vxNum(num, type){
     var plain = num.replace('°', '');
@@ -1126,11 +1210,12 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     ]
   };
   // mode: 0 triads, 1 sevenths, 2 colour. edits: changes to single steps, {step: {token, type, forced}}
-  var vx = {prog:1, pos:0, mode:0, pins:{}, edits:{}, sel:-1, steps:[], pick:{}, cands:{}, types:[], subs:[]};
+  var vx = {prog:1, pos:0, mode:0, pins:{}, edits:{}, sel:-1, steps:[], pick:{}, cands:{}, types:[], subs:[],
+    drafts:{major:null, minor:null}, open:true, keep:{}, note:''};   // drafts: a progression being built, one per mode. open: is the builder showing. keep: the progression last chosen in the other mode
   function saveVx(){ store('cof-vx', vx.prog+':'+vx.pos+':'+vx.mode); }
   function vxType(t, c, over){ return vx.mode === 0 ? c.q : vx.mode === 1 ? (over[t] || sevType(t, c)) : colType(t, c, over); }
   function vxSteps(){
-    var pr = PROGS[key.mode][vx.prog], over = pr[2] || {}, steps = [];
+    var pr = progs()[vx.prog], over = pr[2] || {}, steps = [];
     pr[0].split(' ').forEach(function(t){
       var last = steps[steps.length-1];
       if (last && last.base === t) last.times++; else steps.push({base:t, times:1});
@@ -1149,13 +1234,69 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       .replace('add9', ' add nine').replace('maj9', ' major nine').replace('maj7', ' major seven').replace(/m9$/, ' minor nine').replace(/m7$/, ' minor seven').replace(/m6$/, ' minor six')
       .replace(/9$/, ' nine').replace(/7$/, ' seven').replace(/6$/, ' six').replace('°', ' diminished').replace(/m$/, ' minor'));
   }
+  // the chords offered when building a progression: the key's own seven, then the usual borrowed ones
+  var PALETTE = {major:[['I','ii','iii','IV','V','vi','vii°'], ['bIII','bVI','bVII','iv','v','II','III','VI','bII']], minor:[['i','ii°','III','iv','v','VI','VII'], ['V','IV','bII','I']]};
+  var CANT_SAVE = 'This device would not store that, so it will be gone when the page is closed.';
+  function saveCustom(){ return store('cof-custom', JSON.stringify(custom)); }
+  function draft(){ return vx.drafts[key.mode]; }
+  // so a half-built progression survives a reload; an untouched new one is not worth keeping
+  function saveDraft(){
+    var out = {};
+    ['major', 'minor'].forEach(function(m){ var d = vx.drafts[m]; if (d && (d.name || d.tokens.length)) out[m] = d; });
+    return store('cof-draft', JSON.stringify(out));
+  }
+  function draftChanged(d){
+    var was = d.index >= 0 && custom[key.mode][d.index];
+    return was ? (was[0] !== d.tokens.join(' ') || was[1] !== d.name) : !!(d.name.trim() || d.tokens.length);
+  }
+  function paintEditor(){
+    var ed = vx.open ? draft() : null, h = '';
+    document.querySelector('.vx').classList.toggle('editing', !!ed);
+    byId('vxEd').hidden = !ed;
+    if (!ed) return;
+    byId('vxEdTitle').textContent = ed.index < 0 ? 'New progression' : 'Edit progression';
+    if (byId('vxEdName').value !== ed.name) byId('vxEdName').value = ed.name;
+    byId('vxEdKey').textContent = key.tonic + ' ' + key.mode;
+    ed.tokens.forEach(function(t, i){
+      var c = chordFor(t);
+      h += '<button class="chip" id="vx-ed-seq-'+i+'" type="button" data-i="'+i+'" aria-label="Remove chord '+(i+1)+', '+sayChord(c.name)+'"><strong>'+c.name+'</strong><span>'+c.num+'</span></button>';
+    });
+    byId('vxEdSeq').innerHTML = h || '<span class="note-line">No chords yet. Tap chords below to add them in order.</span>';
+    [0, 1].forEach(function(g){
+      h = '';
+      PALETTE[key.mode][g].forEach(function(t, i){
+        var c = chordFor(t);
+        h += '<button class="chip" id="vx-ed-add-'+g+'-'+i+'" type="button" data-t="'+t+'" aria-label="Add '+sayChord(c.name)+'"><strong>'+c.name+'</strong><span>'+c.num+'</span></button>';
+      });
+      byId(g ? 'vxEdOut' : 'vxEdPal').innerHTML = h;
+    });
+    byId('vxEdSave').disabled = !ed.tokens.length;
+    byId('vxEdCancel').hidden = !!vx.edAsk;
+    byId('vxEdAsk').hidden = !vx.edAsk;
+    byId('vxEdMsg').textContent = ed.tokens.length >= 24 ? 'That is as long as a progression can be.' : '';
+  }
   function paintVoicings(){
-    var list = PROGS[key.mode], h = '';
+    var built = PROGS[key.mode].length, list = progs(), h = '<optgroup label="Built in">';
     if (vx.prog >= list.length) vx.prog = 0;
     list.forEach(function(pr, i){
-      h += '<option value="'+i+'"'+(i === vx.prog ? ' selected' : '')+'>'+pr[1]+': '+progChords(i).map(function(c){ return c.name; }).join(' ')+'</option>';
+      if (i === built) h += '</optgroup><optgroup label="Yours">';
+      h += '<option value="'+i+'"'+(i === vx.prog ? ' selected' : '')+'>'+esc(pr[1])+': '+progChords(i).map(function(c){ return c.name; }).join(' ')+'</option>';
     });
-    byId('vxProg').innerHTML = h;
+    byId('vxProg').innerHTML = h + '</optgroup>';
+    // Edit and Delete only for the player's own progressions; Delete asks once, in the page
+    var mine = vx.prog >= built;
+    if (!mine) vx.ask = false;
+    var waiting = !vx.open && !!draft(), full = custom[key.mode].length >= 40;   // waiting: a draft is tucked away
+    byId('vxDraft').hidden = !waiting;
+    byId('vxNew').hidden = waiting;
+    byId('vxNew').disabled = full;
+    byId('vxEditBtn').hidden = !mine || waiting;
+    var note = vx.note || (waiting ? 'You have an unfinished progression. Continue it, or cancel it there to start another.' : full ? 'That is 40 of your own for '+key.mode+' keys, which is the most this keeps. Delete one to add another.' : '');
+    byId('vxNote').textContent = note;
+    byId('vxNote').hidden = !note;
+    byId('vxDel').hidden = !mine || !!vx.ask;
+    byId('vxDelAsk').hidden = !(mine && vx.ask);
+    paintEditor();
     byId('vxKey').textContent = key.tonic + ' ' + key.mode;
     [0,1,2].forEach(function(p){ byId('vxPos-'+p).setAttribute('aria-pressed', p === vx.pos ? 'true' : 'false'); });
     ['vxTri','vxSev','vxCol'].forEach(function(id, m){ byId(id).setAttribute('aria-pressed', m === vx.mode ? 'true' : 'false'); });
@@ -1178,7 +1319,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     byId('vxEditBlock').hidden = !st;
     if (!st) return;
     // colours: other chord types on the same root
-    var pr = PROGS[key.mode][vx.prog], over = st.swapped ? {} : (pr[2] || {}), c = st.chord;
+    var pr = progs()[vx.prog], over = st.swapped ? {} : (pr[2] || {}), c = st.chord;
     var sevDef = over[st.token] || sevType(st.token, c);
     vx.types = typeOptions(c, sevDef, [c.q, sevDef, colType(st.token, c, over), st.type]);
     h = '';
@@ -1230,6 +1371,50 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     var i = +b.getAttribute('data-i'), st = vx.steps[vx.sel];
     if (b.id === 'vxPlay'){ vxPlay(); return; }
     stop();
+    // the player's own progressions: new, edit, delete, and the builder
+    var dr = vx.open ? draft() : null, built = PROGS[key.mode].length, own = custom[key.mode];
+    vx.note = '';
+    if (b.id === 'vxDraft' && draft()){ vx.open = true; vx.ask = false; paintVoicings(); byId('vxEdTitle').focus(); return; }
+    if ((b.id === 'vxNew' && own.length < 40) || (b.id === 'vxEditBtn' && vx.prog >= built)){
+      vx.drafts[key.mode] = b.id === 'vxNew' ? {name:'', tokens:[], index:-1} : {name:own[vx.prog - built][1], tokens:own[vx.prog - built][0].split(' '), index:vx.prog - built};
+      vx.open = true; vx.ask = false; vx.edAsk = false; saveDraft(); paintVoicings(); byId('vxEdName').focus();
+      return;
+    }
+    if (b.id === 'vxDel'){ vx.ask = true; paintVoicings(); byId('vxDelNo').focus(); return; }
+    if (b.id === 'vxDelNo'){ vx.ask = false; paintVoicings(); byId('vxDel').focus(); return; }
+    if (b.id === 'vxDelYes' && vx.prog >= built){
+      var gone = vx.prog - built, kept = draft();
+      own.splice(gone, 1);
+      if (!saveCustom()) vx.note = CANT_SAVE;
+      // a draft that was editing this one becomes a new progression; one further down the list moves up with it
+      if (kept){ if (kept.index === gone) kept.index = -1; else if (kept.index > gone) kept.index--; saveDraft(); }
+      vx.ask = false; vx.prog = 1; vx.pins = {}; vx.edits = {}; vx.sel = -1;
+      saveVx(); paintVoicings(); byId('vxProg').focus();
+      return;
+    }
+    if (dr){
+      if (b.id.indexOf('vx-ed-add-') === 0){
+        if (dr.tokens.length < 24){ dr.tokens.push(b.getAttribute('data-t')); play([chordFor(b.getAttribute('data-t')).shape]); }
+      }
+      else if (b.id.indexOf('vx-ed-seq-') === 0) dr.tokens.splice(i, 1);
+      else if (b.id === 'vxEdCancel' && draftChanged(dr)){ vx.edAsk = true; paintVoicings(); byId('vxEdKeep').focus(); return; }   // ask once, in the page, before work is lost
+      else if (b.id === 'vxEdKeep'){ vx.edAsk = false; paintVoicings(); byId('vxEdCancel').focus(); return; }
+      else if (b.id === 'vxEdCancel' || b.id === 'vxEdDrop') vx.drafts[key.mode] = null;
+      else if (b.id === 'vxEdSave' && dr.tokens.length){
+        var entry = [dr.tokens.join(' '), (dr.name.replace(/\s+/g, ' ').trim() || 'My progression').slice(0, 40)];
+        if (dr.index >= 0 && own[dr.index]) own[dr.index] = entry; else { own.push(entry); dr.index = own.length - 1; }
+        if (!saveCustom()) vx.note = CANT_SAVE;
+        vx.prog = built + dr.index; vx.pins = {}; vx.edits = {}; vx.sel = -1; vx.drafts[key.mode] = null;
+        saveVx();
+      }
+      else return;
+      vx.edAsk = false;
+      saveDraft(); paintVoicings();
+      // focus stays where the finger was: the same button, or after taking a chord out, the chord now in its place, then the one before it
+      var back = [b.id, 'vx-ed-seq-'+(i - 1), draft() ? 'vx-ed-add-0-0' : 'vxProg'].map(byId).filter(function(el){ return el && !el.closest('[hidden]'); })[0];
+      if (back) back.focus();
+      return;
+    }
     if (b.id.indexOf('vxPos-') === 0){ vx.pos = +b.id.slice(6); vx.pins = {}; saveVx(); paintVoicings(); }
     else if (b.id === 'vxTri' || b.id === 'vxSev' || b.id === 'vxCol'){
       vx.mode = b.id === 'vxTri' ? 0 : b.id === 'vxSev' ? 1 : 2;
@@ -1255,8 +1440,133 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   });
   byId('vxProg').addEventListener('change', function(){
     stop();
-    vx.prog = +this.value; vx.pins = {}; vx.edits = {}; vx.sel = -1;
+    vx.prog = +this.value; vx.pins = {}; vx.edits = {}; vx.sel = -1; vx.ask = false; vx.note = '';
     saveVx(); paintVoicings();
+  });
+  byId('vxEdName').addEventListener('input', function(){ if (draft()){ draft().name = this.value; saveDraft(); } });
+  byId('vxEdName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); this.blur(); } });   // Enter puts the phone keyboard away
+
+  /* ---------- CAGED ---------- */
+  /* CG-ENGINE-START: pure functions and data (they use OPEN from above) */
+  // the five open chord shapes, written at the nut with the pitch class of their root (C = 0), low E string first
+  var CG_SHAPES = {
+    M:[['C','x32010',0],['A','x02220',9],['G','320003',7],['E','022100',4],['D','xx0232',2]],
+    m:[['C','x3101x',0],['A','x02210',9],['G','310033',7],['E','022000',4],['D','xx0231',2]]
+  };
+  // Where each shape lands for a chord, lowest on the neck first. shift: how far it has slid up from the nut.
+  // rootS/rootF: the string and fret of its lowest root. lo..hi: the stretch of frets the hand covers there.
+  function cgShapes(pc, q){
+    return CG_SHAPES[q].map(function(t){
+      var shift = (pc - t[2] + 12) % 12, f = t[1].split('').map(function(c){ return c === 'x' ? null : +c + shift; }), rootS = -1, top = 0;
+      f.forEach(function(v, s){
+        if (v === null) return;
+        if (rootS < 0 && (OPEN[s] + v) % 12 === pc) rootS = s;
+        if (v > top) top = v;
+      });
+      return {letter:t[0], f:f, shift:shift, top:top, rootS:rootS, rootF:f[rootS], lo:Math.max(0, shift - 1), hi:shift ? shift + 3 : 4};   // always five frets; in open position that runs from the nut to fret 4
+    }).sort(function(a, b){ return a.shift - b.shift; });
+  }
+  // every note of a scale (given as pitch classes) between two frets, each pitch in one place only: [{s, f, midi}]
+  function cgPosition(pcs, lo, hi){
+    var out = [], s, f, up;
+    for (s=0; s<6; s++) for (f=lo; f<=hi; f++){
+      if (pcs.indexOf((OPEN[s] + f) % 12) < 0) continue;
+      up = s < 5 ? OPEN[s] + f - OPEN[s+1] : -1;   // the same pitch on the next string up; if that is inside the stretch, play it there
+      if (up >= lo && up <= hi) continue;
+      out.push({s:s, f:f, midi:OPEN[s] + f});
+    }
+    return out;
+  }
+  /* CG-ENGINE-END */
+
+  var CG_TEXT = {
+    C:'The root is on the 5th string, at the high end of the shape. The rest of the shape sits behind it, toward the nut.',
+    A:'The root is on the 5th string, at the low end of the shape. Moved up the neck, this is the A-style barre chord.',
+    G:'The root is on the 6th string, at the high end of the shape. It is awkward to hold in full, so it is usually played as just a few of its strings.',
+    E:'The root is on the 6th string, at the low end of the shape. Moved up the neck, this is the E-style barre chord.',
+    D:'The root is on the 4th string, at the low end of the shape. A small shape on the top four strings.'
+  };
+  var CG_OVER = [['shape','Chord'], ['arp','Arpeggio'], ['pent','Pentatonic'], ['scale','Scale']];
+  // sel: '' = all five on the whole neck, else the letter of one shape. at: where that shape comes counting up the neck, -1 for all five. over: what to show around the shape.
+  var cg = {sel:'', at:-1, over:'shape', lab:'note', shapes:[]};
+  function saveCg(){ store('cof-cg', cg.sel+':'+cg.over+':'+cg.lab); }
+  function paintCaged(){
+    var minor = key.mode === 'minor', root = key.scale[0].pc, shapes = cg.shapes = cgShapes(root, minor ? 'm' : 'M'), h = '';
+    // the key's seven notes by pitch class, flagged when they belong to what is being shown around the shape
+    var full = MODES[minor ? 5 : 0], third = minor ? 3 : 4, map = {}, names = {};
+    var src = cg.over === 'scale' ? full.iv : cg.over === 'pent' ? MODES[minor ? 8 : 7].iv : [0, third, 7];
+    key.scale.forEach(function(n){ names[n.pc] = n.name; });
+    full.iv.forEach(function(x, d){ map[(root + x) % 12] = {name:names[(root + x) % 12], deg:full.deg[d], on:src.indexOf(x) >= 0}; });
+    function lab(pc){ return cg.lab === 'deg' ? map[pc].deg : map[pc].name; }
+
+    var at = cg.at = shapes.map(function(one){ return one.letter; }).indexOf(cg.sel);
+    byId('cgChord').textContent = key.tonic + ' ' + key.mode;
+    shapes.forEach(function(one, k){
+      h += '<button class="chord'+(k === at ? ' sel' : '')+'" id="cg-shape-'+k+'" type="button" aria-pressed="'+(k === at)+'" aria-label="'+one.letter+(minor ? ' minor' : '')+' shape, '+(one.shift ? 'fret '+one.shift : 'open position')+'">'
+        + '<span class="num">'+one.letter+(minor ? 'm' : '')+' shape</span>'+diagram(one.f)+'<span class="times">'+(one.shift ? 'Fret '+one.shift : 'Open')+'</span></button>';
+    });
+    byId('cgRow').innerHTML = h;
+    byId('cgAll').hidden = at < 0;
+
+    var sh = shapes[at], dots = [], taken = {}, lo = 0, hi = 15, spans = null, pcs = [], p, s, f;
+    var overName = cg.over === 'arp' ? 'rest of the chord tones' : cg.over === 'pent' ? (minor ? 'minor' : 'major')+' pentatonic notes' : (minor ? 'natural minor' : 'major')+' scale notes';
+    for (p in map) if (map[p].on) pcs.push(+p);
+    function ghost(str, fr){ if (!taken[str+':'+fr]) dots.push({row:5-str, f:fr, text:lab((OPEN[str]+fr) % 12), cls:' g'+((OPEN[str]+fr) % 12 === root ? ' r' : '')}); }
+    function grip(one){ one.f.forEach(function(v, str){ if (v !== null && !taken[str+':'+v]){ taken[str+':'+v] = 1; dots.push({row:5-str, f:v, text:lab((OPEN[str]+v) % 12), cls:(OPEN[str]+v) % 12 === root ? ' r' : ''}); } }); }
+    if (sh){
+      lo = sh.lo; hi = sh.hi;
+      grip(sh);
+      if (cg.over !== 'shape') cgPosition(pcs, lo, hi).forEach(function(d){ ghost(d.s, d.f); });
+      hi += 1;
+    } else {
+      shapes.forEach(grip);
+      if (cg.over !== 'shape') for (s=0; s<6; s++) for (f=0; f<=15; f++) if (pcs.indexOf((OPEN[s]+f) % 12) >= 0) ghost(s, f);
+      spans = shapes.map(function(one){ return {lo:one.shift, hi:one.top, label:one.letter+(minor ? 'm' : '')+' shape'}; });
+    }
+    dots.sort(function(a, b){ return (a.cls.indexOf(' g') >= 0 ? 0 : 1) - (b.cls.indexOf(' g') >= 0 ? 0 : 1); });   // outlined dots underneath
+
+    var chord = chordName(key.tonic, minor ? 'm' : 'M'), above = shapes[(at + 1) % 5];
+    h = '<div class="keyhead"><p class="eyebrow">'+(sh ? 'Shape '+(at+1)+' of 5, counting up the neck' : 'The whole neck')+'</p>'
+      + '<h2>'+(sh ? '<em>'+sh.letter+(minor ? 'm' : '')+'</em> shape' : '<em>'+key.tonic+'</em> '+key.mode)+'</h2>'
+      + '<p class="md-text">'+(sh ? CG_TEXT[sh.letter] : 'Going up the neck, the shapes always come in the order C, A, G, E, D, starting from whichever sits lowest for this chord and then going round again. Each one shares notes with the shape on either side, which is how the five link into one map of the chord.')+'</p>';
+    if (sh) h += '<ul class="facts"><li><span>Plays</span><strong>'+chord+(sh.shift ? ' at fret '+sh.shift : ' in open position')+'</strong></li>'
+      + '<li><span>Root</span><strong>'+ORD[5 - sh.rootS]+' string, '+(sh.rootF ? 'fret '+sh.rootF : 'open')+'</strong></li>'
+      + '<li><span>Next shape up</span><strong>'+above.letter+(minor ? 'm' : '')+' shape, fret '+(at === 4 ? above.shift + 12 : above.shift)+'</strong></li></ul>';
+    h += '</div><section class="block"><h3>On the neck</h3><div class="vx-switches"><div class="field"><span id="cgOverLabel">Show around the shape</span><div class="seg tight" role="group" aria-labelledby="cgOverLabel">';
+    CG_OVER.forEach(function(o){ h += '<button type="button" id="cg-over-'+o[0]+'" aria-pressed="'+(cg.over === o[0])+'">'+o[1]+'</button>'; });
+    h += '</div></div><div class="field"><span id="cgLabLabel">Label the dots with</span><div class="seg tight" role="group" aria-labelledby="cgLabLabel">'
+      + '<button type="button" id="cg-lab-note" aria-pressed="'+(cg.lab === 'note')+'">Notes</button><button type="button" id="cg-lab-deg" aria-pressed="'+(cg.lab === 'deg')+'">Numbers</button></div></div>'
+      + '<button class="tn-start" id="cgPlay" type="button">'+(sh ? 'Strum it' : 'Strum all five')+'</button></div>';
+    h += '<div class="neck">'+board(lo, hi, dots, sayChord(chord)+(sh ? ', '+sh.letter+(minor ? ' minor' : '')+' shape' : ', all five shapes'), spans)+'</div><p class="note-line">'
+      + (sh ? 'Solid dots are the '+sh.letter+(minor ? 'm' : '')+' shape.' : 'Solid dots are the five shapes; the bars underneath show where each one sits.')
+      + (cg.over !== 'shape' ? ' Outlined dots are the '+overName+(sh ? ' within reach of it.' : '.') : '')+' Red is the root. High e string on top.</p></section>';
+    byId('cgDetail').innerHTML = h;
+  }
+  function cgPlay(){
+    if (cur && cur.tag === 'cg'){ stop(); return; }
+    if (!soundOn){ byId('sound4').focus(); return; }
+    var all = cg.at < 0, list = all ? cg.shapes : [cg.shapes[cg.at]];
+    playSeq(list.length, function(k, sr){ return strumSamples(list[k].f, sr); }, function(step){
+      cg.shapes.forEach(function(one, k){ var el = byId('cg-shape-'+k); if (el) el.classList.toggle('playing', step >= 0 && (all ? step : cg.at) === k); });
+      var btn = byId('cgPlay');
+      if (btn && all) btn.textContent = step >= 0 ? 'Stop' : 'Strum all five';
+    }, .85, 900);
+    if (cur && all) cur.tag = 'cg';
+  }
+  byId('view-caged').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b || b.classList.contains('sound')) return;
+    var id = b.id;
+    if (id === 'cgPlay'){ cgPlay(); return; }
+    stop();
+    if (id.indexOf('cg-shape-') === 0) cg.sel = cg.shapes[+id.slice(9)].letter;
+    else if (id === 'cgAll') cg.sel = '';
+    else if (id.indexOf('cg-over-') === 0) cg.over = id.slice(8);
+    else if (id.indexOf('cg-lab-') === 0) cg.lab = id.slice(7);
+    else return;
+    saveCg(); paintCaged();
+    byId(id === 'cgAll' ? 'cg-shape-0' : id).focus();
+    if (id.indexOf('cg-shape-') === 0 && soundOn) cgPlay();
   });
 
   /* ---------- modes ---------- */
@@ -1331,11 +1641,12 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     };
   }
   // a stretch of fretboard from fret lo to fret hi (lo 0 includes the open strings), with labelled dots
-  function board(lo, hi, dots, aria){
+  // spans (optional): labelled bars under the board, [{lo, hi, label}], for marking where shapes sit
+  function board(lo, hi, dots, aria, spans){
     var open = lo === 0, first = open ? 1 : lo, L = open ? 46 : 16, FW = 55, n = hi - first + 1, W = L + n*FW + 16, o, f, row;
     function X(fr){ return fr === 0 ? 22 : L + (fr - first + .5)*FW; }
     function Y(r){ return 24 + r*28; }
-    o = '<svg viewBox="0 0 '+W+' 204" style="min-width:'+Math.min(W, 560)+'px;max-width:'+Math.round(W*1.25)+'px" role="img" aria-label="'+aria+'">';
+    o = '<svg viewBox="0 0 '+W+' '+(spans ? 246 : 204)+'" style="min-width:'+Math.min(W, 560)+'px;max-width:'+Math.round(W*1.25)+'px" role="img" aria-label="'+aria+'">';
     o += '<rect class="nk-board" x="'+L+'" y="9" width="'+(n*FW)+'" height="170" rx="3"/>';
     for (f=first; f<=hi; f++){
       if (f === 12) o += '<circle class="nk-inlay" cx="'+X(f)+'" cy="66" r="3"/><circle class="nk-inlay" cx="'+X(f)+'" cy="122" r="3"/>';
@@ -1350,6 +1661,11 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       o += '<text class="nk-t'+(d.f === 0 ? ' o' : '')+d.cls+'" x="'+X(d.f)+'" y="'+(Y(d.row)+.5)+'">'+d.text+'</text>';
     });
     for (f=first; f<=hi; f++) if (!open || f===3 || f===5 || f===7 || f===9 || f===12 || f===15) o += '<text class="nk-n" x="'+X(f)+'" y="197">'+f+'</text>';
+    (spans || []).forEach(function(sp, i){
+      // neighbouring shapes overlap, so the bars alternate between two rows
+      var x1 = sp.lo < first ? 8 : L + (sp.lo - first)*FW + 3, x2 = L + (Math.min(sp.hi, hi) - first + 1)*FW - 3, y = 206 + (i % 2)*19;
+      o += '<rect class="nk-span" x="'+x1+'" y="'+y+'" width="'+(x2 - x1)+'" height="15" rx="7.5"/><text class="nk-span-t" x="'+((x1 + x2)/2)+'" y="'+(y + 8)+'">'+sp.label+'</text>';
+    });
     return o + '</svg>';
   }
   function paintModes(){
@@ -1446,7 +1762,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   });
 
   /* ---------- tabs ---------- */
-  var TABS = ['circle', 'voicings', 'modes', 'tuner'];
+  var TABS = ['circle', 'voicings', 'modes', 'caged', 'tuner'];
   function showTab(name, fromHash){
     if (TABS.indexOf(name) < 0) name = 'circle';
     TABS.forEach(function(t){
@@ -1462,6 +1778,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     if (name === 'tuner') autoStart();
     if (name === 'voicings') paintVoicings();
     if (name === 'modes') paintModes();
+    if (name === 'caged') paintCaged();
   }
   document.querySelector('.tabs').addEventListener('click', function(e){
     var b = e.target.closest('[role="tab"]');
@@ -1481,14 +1798,17 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   window.addEventListener('hashchange', function(){ showTab(location.hash.slice(1), true); });
 
   /* ---------- state ---------- */
-  function store(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function store(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
   function load(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 
   function select(p, mode, byUser){
     stop();
+    var old = key ? key.mode : mode;
     state = {p:p, mode:mode};
     key = buildKey(p, mode);
-    vx.pins = {}; vx.edits = {}; vx.sel = -1;   // shapes and chord changes made by hand belong to the old key
+    vx.pins = {}; vx.edits = {}; vx.sel = -1; vx.ask = false; vx.edAsk = false; vx.note = '';   // shapes and chord changes made by hand belong to the old key
+    // major and minor keys each have their own list, so each remembers its own choice (and its own half-built progression)
+    if (old !== mode){ vx.keep[old] = vx.prog; vx.prog = vx.keep[mode] === undefined ? 1 : vx.keep[mode]; if (byUser) saveVx(); }
     var delta = ((-p*30 - rot) % 360 + 540) % 360 - 180;
     rot += delta;
     wheel.style.setProperty('--rot', rot+'deg');
@@ -1528,7 +1848,26 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     md.lab = mdSaved[3] === 'deg' ? 'deg' : 'note';
   }
   var vxSaved = (load('cof-vx') || '').split(':');
-  if (vxSaved.length === 3){ vx.prog = Math.max(0, Math.min(PROGS.major.length - 1, parseInt(vxSaved[0], 10) || 0)); vx.pos = Math.max(0, Math.min(2, parseInt(vxSaved[1], 10) || 0)); vx.mode = Math.max(0, Math.min(2, parseInt(vxSaved[2], 10) || 0)); }
+  var cgSaved = (load('cof-cg') || '').split(':');
+  if (cgSaved.length === 3){
+    cg.sel = /^[CAGED]$/.test(cgSaved[0]) ? cgSaved[0] : '';
+    cg.over = /^(shape|arp|pent|scale)$/.test(cgSaved[1]) ? cgSaved[1] : 'shape';
+    cg.lab = cgSaved[2] === 'deg' ? 'deg' : 'note';
+  }
+  // the player's own progressions, and one they were in the middle of building
+  // Each piece is read on its own, so one damaged value cannot take good ones down with it.
+  function readJson(k){ try { return JSON.parse(load(k) || 'null'); } catch(e){ return null; } }
+  var rawCustom = readJson('cof-custom'), rawDraft = readJson('cof-draft');
+  ['major', 'minor'].forEach(function(m){
+    var list = rawCustom && rawCustom[m], d = rawDraft && rawDraft[m];
+    if (Array.isArray(list)) list.forEach(function(pr){
+      if (custom[m].length < 40 && Array.isArray(pr) && typeof pr[0] === 'string' && pr[0].split(' ').length <= 24 && pr[0].split(' ').every(function(t){ return TOKEN.test(t); }))
+        custom[m].push([pr[0], (typeof pr[1] === 'string' && pr[1].trim() ? pr[1] : 'My progression').slice(0, 40)]);
+    });
+    if (d && typeof d === 'object' && Array.isArray(d.tokens) && d.tokens.length <= 24 && d.tokens.every(function(t){ return typeof t === 'string' && TOKEN.test(t); }))
+      vx.drafts[m] = {name:(typeof d.name === 'string' ? d.name : '').slice(0, 40), tokens:d.tokens.slice(), index:d.index === Math.floor(d.index) && d.index >= 0 && d.index < custom[m].length ? d.index : -1};
+  });
+  if (vxSaved.length === 3){ vx.prog = Math.max(0, Math.min(99, parseInt(vxSaved[0], 10) || 0)); vx.pos = Math.max(0, Math.min(2, parseInt(vxSaved[1], 10) || 0)); vx.mode = Math.max(0, Math.min(2, parseInt(vxSaved[2], 10) || 0)); }
   paintSound();
   var saved = (load('cof-key') || '').split(':'), sp = parseInt(saved[0], 10);
   if (sp >= 0 && sp < 12 && (saved[1]==='major' || saved[1]==='minor')) select(sp, saved[1], false);
