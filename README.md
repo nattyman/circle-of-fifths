@@ -34,3 +34,12 @@ python3 -m http.server 8000
 2. Open the URL in Safari on the iPhone, tap Share, then "Add to Home Screen".
 
 After changing any file, bump the `CACHE` name in `sw.js` so installed copies pick up the new version.
+
+## Version 2
+
+`v2/` holds a ground-up redesign of the same app. It has four tabs at the bottom (Key, Progressions, Neck, Tuner), a key
+picker that is one tap away on every screen, and all of version 1's features. On GitHub Pages it is served from the
+`v2/` path of this site, next to version 1, and can be added to an iPhone Home Screen as its own app.
+
+Both versions run on the same site, so they share the chosen key, the sound setting and your own saved progressions.
+Each keeps its own offline copy.

@@ -1,5 +1,6 @@
 // Offline support: serve saved copies first, refresh them in the background.
-const CACHE = 'fifths-v8';
+const CACHE = 'fifths-v9';
+const V2 = new URL('v2/', self.registration.scope).pathname;
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -7,9 +8,10 @@ self.addEventListener('install', e => {
     .then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {}))))
     .then(() => self.skipWaiting()));
 });
+// Caches belong to the whole site, so only this app's own old ones are cleared.
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('fifths-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -19,6 +21,7 @@ self.addEventListener('fetch', e => {
   const own = url.origin === location.origin;
   const font = /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!own && !font) return;
+  if (own && url.pathname.startsWith(V2)) return;   // version 2 lives in the v2 folder and looks after itself
   e.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(req, { ignoreSearch: own });
     const fresh = fetch(req).then(res => {
