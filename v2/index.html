@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fifths 2">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1C4F7E" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#173F64" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -119,9 +119,13 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-t)
 /* what a screen puts in the bar: used on a phone on its side, where height is short */
 .bar-slot{flex:1;min-width:0;margin-left:8px}
 .bar-slot:empty{display:none}
-.keychip{flex:none;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.0625rem}
-.keychip-r{min-width:30px;height:30px;padding:0 7px;border-radius:5px;background:var(--root);color:var(--root-ink);font-weight:800;line-height:30px;text-align:center}
-.keychip .i{width:18px;height:18px}
+/* a solid light button, the only one on the bar: the key has to be found at a glance and look tappable */
+.keychip{flex:none;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;border-radius:12px;background:var(--on-stage);color:var(--key-ink);
+  font-weight:800;font-size:1.0625rem;box-shadow:0 1px 3px var(--lift)}
+.keychip:active{background:var(--key)}
+.keychip-l{font-weight:600;font-size:.9375rem}
+.keychip-r{min-width:30px;height:30px;padding:0 7px;border-radius:5px;background:var(--root);color:var(--root-ink);font-weight:800;line-height:30px;text-align:center;box-shadow:0 0 0 1.5px var(--key-ink)}
+.keychip .i{width:22px;height:22px;stroke-width:2.75}
 
 /* ---------- main, screens, dock ---------- */
 /* room for what is fixed at the bottom. :root is already padded by the safe area, in the host page and in the app */
@@ -162,6 +166,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-t)
   .nav{right:auto;top:0;width:var(--rail);grid-template-columns:1fr;grid-auto-rows:1fr;border-top:0;border-right:1px solid var(--line);
     padding-top:var(--safe-t);padding-left:env(safe-area-inset-left,0px)}
   .nav button{min-height:44px;font-size:min(.6875rem,12px);font-stretch:80%}
+  /* the bar also carries the screen's own controls here */
+  .keychip{padding-left:8px}
+  .keychip-l{display:none}
   .dock{position:static;border-top:0;flex-flow:row wrap;align-items:flex-end;padding-top:12px}
   .dock>*{flex:1 1 300px}
 }
@@ -645,6 +652,8 @@ dt>.dg-mark{margin-right:5px}
   .pr-new{align-self:flex-start;min-width:260px}
   .pr-card{max-width:520px}
 }
+/* on a phone the title sits right under the key button; give the two some air */
+@media (max-width:1099.98px){#scr-progressions .scr-stage{padding-top:8px}}
 /* Tuner (SPEC 4.8) */
 .tn-stage{display:flex;flex-direction:column;justify-content:center;padding-top:8px;padding-bottom:12px;transition:background-color .2s linear,color .2s linear}
 .tn-box{width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -2573,7 +2582,7 @@ const App = (() => {
     UI.paintWheels(key, lock);
     pickers.forEach(paintPicker);
     const chip = $('sh-chip');
-    chip.innerHTML = `<span class="keychip-r">${UI.text(key.tonic)}</span>${key.mode}${UI.icon('down')}`;
+    chip.innerHTML = `<span class="keychip-l">Key</span><span class="keychip-r">${UI.text(key.tonic)}</span>${key.mode}${UI.icon('down')}`;
     chip.setAttribute('aria-label', `Key: ${UI.sayKey(key)}. Change key`);
   }
   // Builder: only keys of this mode can be picked. Cleared by every change of screen.
