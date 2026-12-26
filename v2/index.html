@@ -25,7 +25,7 @@
   --bg:#E4EBF0; --surface:#FAFCFD; --line:#A9B9C6; --ctl:#6A7F91; --track:#D0DBE3;
   --ink:#10243A; --ink-2:#44596C; --btn:#10243A; --on-btn:#FFFFFF; --error:#A32A34;
   /* stage */
-  --stage:#1C4F7E; --stage-2:#174269; --stage-line:#5F8DB5; --stage-grid:#8FB4D3; --on-stage:#F6FAFC; --on-stage-2:#C3D9E9;
+  --stage:#1C4F7E; --chip:#2F74AE; --chip-line:#8FC0E4; --stage-2:#174269; --stage-line:#5F8DB5; --stage-grid:#8FB4D3; --on-stage:#F6FAFC; --on-stage-2:#C3D9E9;
   /* meanings: key = in the key or active, root = home, mark = a special note */
   --key:#A8D4EC; --key-ink:#0D2E4A; --root:#FFCB45; --root-ink:#2B1D00;
   --mark:#B23A48; --mark-stage:#FFAA9C; --mark-pearl:#B23A48;
@@ -43,7 +43,7 @@
   color-scheme:dark;
   --bg:#142231; --surface:#1D2F42; --line:#3B5268; --ctl:#7C95AB; --track:#0E1A26;
   --ink:#EAF1F6; --ink-2:#A9BDCD; --btn:#EAF1F6; --on-btn:#10243A; --error:#FFA39A;
-  --stage:#173F64; --stage-2:#113250; --stage-line:#4F7DA3; --on-stage-2:#B4CEE1;
+  --stage:#173F64; --chip:#2B6799; --chip-line:#7FB0D4; --stage-2:#113250; --stage-line:#4F7DA3; --on-stage-2:#B4CEE1;
   --key:#8FC3E0; --key-ink:#0B2A44; --mark:#FF9E90; --wood:#231819; --pearl:#EFEBDF;
 }
 }
@@ -51,7 +51,7 @@
   color-scheme:dark;
   --bg:#142231; --surface:#1D2F42; --line:#3B5268; --ctl:#7C95AB; --track:#0E1A26;
   --ink:#EAF1F6; --ink-2:#A9BDCD; --btn:#EAF1F6; --on-btn:#10243A; --error:#FFA39A;
-  --stage:#173F64; --stage-2:#113250; --stage-line:#4F7DA3; --on-stage-2:#B4CEE1;
+  --stage:#173F64; --chip:#2B6799; --chip-line:#7FB0D4; --stage-2:#113250; --stage-line:#4F7DA3; --on-stage-2:#B4CEE1;
   --key:#8FC3E0; --key-ink:#0B2A44; --mark:#FF9E90; --wood:#231819; --pearl:#EFEBDF;
 }
 /* ---------- base ---------- */
@@ -119,12 +119,12 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-t)
 /* what a screen puts in the bar: used on a phone on its side, where height is short */
 .bar-slot{flex:1;min-width:0;margin-left:8px}
 .bar-slot:empty{display:none}
-/* a solid light button, the only one on the bar: the key has to be found at a glance and look tappable */
-.keychip{flex:none;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;border-radius:12px;background:var(--on-stage);color:var(--key-ink);
-  font-weight:800;font-size:1.0625rem;box-shadow:0 1px 3px var(--lift)}
-.keychip:active{background:var(--key)}
+/* a raised blue button with a light edge, unlike the pale blue of chosen things: the key has to be found at a glance and look tappable */
+.keychip{flex:none;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;border-radius:12px;background:var(--chip);color:var(--on-stage);
+  font-weight:800;font-size:1.0625rem;box-shadow:inset 0 0 0 1.5px var(--chip-line)}
+.keychip:active{background:var(--stage-2)}
 .keychip-l{font-weight:600;font-size:.9375rem}
-.keychip-r{min-width:30px;height:30px;padding:0 7px;border-radius:5px;background:var(--root);color:var(--root-ink);font-weight:800;line-height:30px;text-align:center;box-shadow:0 0 0 1.5px var(--key-ink)}
+.keychip-r{min-width:30px;height:30px;padding:0 7px;border-radius:5px;background:var(--root);color:var(--root-ink);font-weight:800;line-height:30px;text-align:center}
 .keychip .i{width:22px;height:22px;stroke-width:2.75}
 
 /* ---------- main, screens, dock ---------- */
